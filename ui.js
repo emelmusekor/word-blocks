@@ -113,14 +113,14 @@ function play(g, u, ri, opts) {
 }
 WB.onSpawn = function (S) {
   var n = S.next, nx = $('#nx');
-  nx.innerHTML = WB.nextHTML(n); nx.style.background = n ? '#6a6f9a' : 'transparent';
-  var listen = S.cur && S.cur.it.block.listen;
-  $('#bSay').classList.toggle('on', !!(S.cur && S.cur.it.block.say));
+  nx.innerHTML = WB.nextHTML(n);
+  var lc = S.cur && S.cur.cells.filter(function (x) { return x.it && x.k === 'a' && x.it.block.listen; })[0], listen = !!lc;
+  $('#bSay').classList.toggle('on', listen);
   if (listen && !WB.nosnd) $('#bNoSnd').classList.add('on');
 };
 WB.onTick = function (S) {
   var pr = S.prog / S.goal, left = S.goal - S.prog;
-  if (hud.p !== S.prog) { hud.p = S.prog; $('#gFill').style.width = Math.round(pr * 100) + '%'; $('#gTxt').textContent = S.boss ? '구름 체력 ' + left : '남은 블록 ' + left; }
+  if (hud.p !== S.prog) { hud.p = S.prog; $('#gFill').style.width = Math.round(pr * 100) + '%'; $('#gTxt').textContent = S.boss ? '구름 체력 ' + left : '남은 짝 ' + left; }
   if (hud.s !== S.score) { hud.s = S.score; $('#sc').textContent = S.score; }
   if (hud.l !== S.level) { hud.l = S.level; $('#lv').textContent = S.level; }
 };
@@ -131,7 +131,7 @@ function updNoSnd() {
 }
 WB.onNoSnd = function (v, auto) { if (!auto) store.set('nosnd', v); updNoSnd(); };
 $('#bNoSnd').addEventListener('click', function () { WB.setNoSnd(!WB.nosnd); if (WB.S) WB.onSpawn(WB.S); });
-$('#bSay').addEventListener('click', function () { var S = WB.S; if (S && S.cur && S.cur.it.block.say) WB.say(S.cur.it.block.say); });
+$('#bSay').addEventListener('click', function () { var S = WB.S; if (!S || !S.cur) return; var cl = S.cur.cells.filter(function (x) { return x.it && x.k === 'a' && x.it.block.listen; })[0]; if (cl) WB.say(cl.it.block.say); });
 function pause(on) { if (!WB.S || WB.S.over) return; WB.paused = on; $('#pauseBox').classList.toggle('show', on); }
 $('#bPause').addEventListener('click', function () { pause(true); });
 $('#pResume').addEventListener('click', function () { pause(false); });
@@ -153,13 +153,13 @@ WB.onEnd = function (S) {
   if (S.win) delete fails[fk]; else fails[fk] = (fails[fk] || 0) + 1; store.set('fails', fails);
   var afterL = G.mix ? 0 : learnedN(g, u);
   if (!G.mix) { try { window.CL && CL.round({ grade: g, unit: u, round: ri + 1, stars: st, done: cleared(g, u), starSum: starSum(g, u), learned: afterL, total: QG.total(g, u), redo: S.redo }); } catch (e) {} }
-  document.title = 'END ' + (S.win ? 'win' : 'lose') + ' g' + g + 'u' + u + 'r' + (G.mix ? 'mix' : ri + 1) + ' st' + st + ' t' + Math.round(S.t) + ' wrong' + S.wrong + ' asked' + S.asked + ' sc' + S.score;
-  (window.__res = window.__res || []).push({ win: S.win, t: S.t, st: st, ri: ri, wrong: S.wrong });
+  document.title = 'END ' + (S.win ? 'win' : 'lose') + ' g' + g + 'u' + u + 'r' + (G.mix ? 'mix' : ri + 1) + ' st' + st + ' t' + Math.round(S.t) + ' miss' + S.miss + ' chances' + S.chances + ' pops' + S.pops + ' sc' + S.score;
+  (window.__res = window.__res || []).push({ win: S.win, t: S.t, st: st, ri: ri, miss: S.miss });
   var R = QG.ROUNDS[g], hasNext = !G.mix && S.win && ri + 1 < R.length;
   var h = '<h2>' + (S.win ? (S.boss ? '구름을 물리쳤어요!' : '성공!') : '블록이 꼭대기에 닿았어요') + '</h2>';
   h += '<div class="rstars">' + [1, 2, 3].map(function (k) { return '<span' + (k > st ? ' class="e"' : '') + ' style="animation-delay:' + (0.15 + k * 0.18) + 's">★</span>'; }).join('') + '</div>';
   h += '<div class="rrow"><span>점수 ' + S.score + (newBest && oldBest ? ' <em class="newb">최고!</em>' : '') + '</span><span>최고 연속 ' + S.maxCombo + '</span>' + (G.mix ? '' : '<span>익힌 낱말·표현 🌟 ' + afterL + '/' + QG.total(g, u) + (afterL > beforeL ? ' <em class="newb">+' + (afterL - beforeL) + '</em>' : '') + '</span>') + '</div>';
-  var msg = S.win ? (S.redo ? '틀렸던 것 ' + S.redo + '개를 다시 맞혔어요. 멋져요!' : (st === 3 ? '거의 안 틀렸어요!' : '틀린 블록이 적을수록 별이 늘어요.')) : (fails[fk] >= 2 ? '다음에는 조금 느리게 시작해요. 다시 해 봐요!' : '좋아요, 한 번 더!');
+  var msg = S.win ? (S.redo ? '틀렸던 것 ' + S.redo + '개를 다시 맞혔어요. 멋져요!' : (st === 3 ? '짝을 거의 놓치지 않았어요!' : '짝 옆에 바로 붙일수록 별이 늘어요.')) : (fails[fk] >= 2 ? '다음에는 조금 느리게 시작해요. 다시 해 봐요!' : '좋아요, 한 번 더!');
   if (S.win && hasNext && !p.st[ri + 1]) msg += ' 다음 판이 열렸어요.';
   h += '<div class="rmsg">' + msg + '</div><div class="rbtns">';
   if (hasNext) h += '<button class="big" data-a="next">다음 판</button>';

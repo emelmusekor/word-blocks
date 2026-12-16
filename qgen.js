@@ -3,26 +3,26 @@
 'use strict';
 var C = root.ENG_CONTENT;
 
-/* 판 정의. kinds: 블록 종류, cols: 칸 수, goal: 지울 줄(보스는 체력), v: 처음 떨어지는 빠르기(칸/초), P: 밀려 올라오는 간격(초) */
+/* 판 정의. kinds: 블록 짝 종류, cols: 칸 수, goal: 맞출 짝 수(보스는 체력), v: 처음 떨어지는 빠르기(칸/초), P: 밀려 올라오는 간격(초) */
 var R4 = [
-  { id: 'pic', name: '그림 블록', kinds: ['pic'], cols: 3, goal: 30, v: 0.62, P: 5.0, hint: '그림 칸에 떨어뜨려요' },
-  { id: 'mean', name: '뜻 블록', kinds: ['mean'], cols: 3, goal: 32, v: 0.66, P: 5.0, hint: '뜻 칸에 떨어뜨려요' },
-  { id: 'listen', name: '소리 블록', kinds: ['listen'], cols: 3, goal: 32, v: 0.66, P: 5.0, hint: '듣고 낱말 칸으로!' },
-  { id: 'rev', name: '거꾸로 블록', kinds: ['rev'], cols: 4, goal: 35, v: 0.7, P: 5.0, hint: '알맞은 낱말 칸으로!' },
-  { id: 'smean', name: '문장 블록', kinds: ['smean'], cols: 3, goal: 30, v: 0.6, P: 6.4, hint: '문장 뜻 칸으로!' },
-  { id: 'boss', name: '구름 대장', kinds: ['pic', 'mean', 'listen', 'rev', 'smean'], cols: 3, goal: 32, v: 0.68, P: 5.6, boss: 1, hint: '구름 대장을 맞혀요!' }
+  { id: 'pic', name: '그림 짝', kinds: ['pic'], cols: 5, goal: 26, v: 0.9, P: 11, hint: '낱말을 그림 옆에 붙여요' },
+  { id: 'mean', name: '뜻 짝', kinds: ['mean'], cols: 5, goal: 28, v: 0.9, P: 11, hint: '낱말을 뜻 옆에 붙여요' },
+  { id: 'listen', name: '소리 짝', kinds: ['listen'], cols: 5, goal: 26, v: 0.85, P: 11, hint: '듣고 그림·뜻 옆에 붙여요' },
+  { id: 'pm', name: '짝 많이', kinds: ['pic', 'mean'], cols: 5, goal: 30, v: 1.0, P: 10, hint: '그림도 뜻도 나와요' },
+  { id: 'smean', name: '문장 짝', kinds: ['smean'], cols: 4, goal: 22, v: 0.75, P: 12, hint: '문장을 뜻 옆에 붙여요' },
+  { id: 'boss', name: '구름 대장', kinds: ['pic', 'mean', 'listen', 'smean'], cols: 4, goal: 22, v: 0.7, P: 13, boss: 1, hint: '짝을 맞혀 구름을 쫓아요!' }
 ];
 var R6 = [
-  { id: 'mean', name: '뜻 블록', kinds: ['mean'], cols: 4, goal: 35, v: 0.72, P: 5.0, hint: '뜻 칸에 떨어뜨려요' },
-  { id: 'smean', name: '문장 블록', kinds: ['smean'], cols: 3, goal: 30, v: 0.56, P: 6.4, hint: '문장 뜻 칸으로!' },
-  { id: 'blank', name: '빈칸 블록', kinds: ['blank'], cols: 3, goal: 30, v: 0.58, P: 5.0, hint: '빈칸에 맞는 문장으로!' },
-  { id: 'qa', name: '묻고 답하기', kinds: ['qa'], cols: 3, goal: 30, v: 0.56, P: 6.2, hint: '알맞은 대답 칸으로!' },
-  { id: 'slisten', name: '듣고 쌓기', kinds: ['slisten'], cols: 3, goal: 30, v: 0.58, P: 7.2, hint: '들은 문장 칸으로!' },
-  { id: 'boss', name: '폭풍 구름', kinds: ['mean', 'smean', 'blank', 'qa', 'slisten'], cols: 3, goal: 32, v: 0.62, P: 6.9, boss: 1, hint: '폭풍 구름을 맞혀요!' }
+  { id: 'mean', name: '뜻 짝', kinds: ['mean'], cols: 5, goal: 28, v: 0.95, P: 10, hint: '낱말을 뜻 옆에 붙여요' },
+  { id: 'smean', name: '문장 짝', kinds: ['smean'], cols: 4, goal: 24, v: 0.75, P: 12, hint: '문장을 뜻 옆에 붙여요' },
+  { id: 'blank', name: '빈칸 짝', kinds: ['blank'], cols: 4, goal: 24, v: 0.75, P: 12, hint: '낱말을 빈칸 문장 옆에!' },
+  { id: 'qa', name: '묻고 답하기', kinds: ['qa'], cols: 4, goal: 24, v: 0.7, P: 13, hint: '질문과 대답을 붙여요' },
+  { id: 'slisten', name: '듣고 짝', kinds: ['slisten'], cols: 4, goal: 24, v: 0.72, P: 12, hint: '듣고 뜻 옆에 붙여요' },
+  { id: 'boss', name: '폭풍 구름', kinds: ['smean', 'blank', 'qa', 'slisten'], cols: 4, goal: 22, v: 0.7, P: 14, boss: 1, hint: '짝을 맞혀 구름을 쫓아요!' }
 ];
 var MIX = {
-  4: { id: 'mix', name: '섞어 도전', kinds: ['pic', 'mean', 'rev', 'smean'], cols: 4, goal: 40, v: 0.72, P: 5.4, mix: 1, hint: '여러 단원이 섞여요!' },
-  6: { id: 'mix', name: '섞어 도전', kinds: ['mean', 'smean', 'qa', 'blank'], cols: 3, goal: 38, v: 0.62, P: 5.4, mix: 1, hint: '여러 단원이 섞여요!' }
+  4: { id: 'mix', name: '섞어 도전', kinds: ['pic', 'mean', 'smean'], cols: 4, goal: 22, v: 0.7, P: 13, mix: 1, hint: '여러 단원이 섞여요!' },
+  6: { id: 'mix', name: '섞어 도전', kinds: ['mean', 'smean', 'qa', 'blank'], cols: 4, goal: 22, v: 0.7, P: 14, mix: 1, hint: '여러 단원이 섞여요!' }
 };
 var ROUNDS = { 4: R4, 6: R6 };
 
@@ -52,7 +52,7 @@ function wordItems(g, u, kind) {
     var it = { key: 'w:' + w.en.toLowerCase(), kind: kind, unit: u, en: w.en, ko: w.ko, emoji: w.emoji, kt: koTokens(w.ko) };
     if (kind === 'pic') { it.block = { text: w.en, say: w.en }; it.label = { t: 'emoji', text: w.emoji }; }
     else if (kind === 'mean') { it.block = { text: w.en, say: w.en }; it.label = { t: 'ko', text: w.ko }; }
-    else if (kind === 'listen') { it.block = { listen: 1, say: w.en, alt: w.emoji || w.ko }; it.label = { t: 'en', text: w.en }; }
+    else if (kind === 'listen') { it.block = { listen: 1, say: w.en, alt: w.en }; it.label = w.emoji ? { t: 'emoji', text: w.emoji } : { t: 'ko', text: w.ko }; }
     else if (kind === 'rev') { it.block = w.emoji ? { emoji: w.emoji, sub: w.ko } : { ko: w.ko }; it.label = { t: 'en', text: w.en }; }
     out.push(it);
   });
@@ -64,7 +64,7 @@ function sentItems(g, u, kind) {
     if (g === 4 && kind === 'smean' && s.en.split(/\s+/).length > 6) return;
     var it = { key: 's:' + s.en, kind: kind, unit: u, en: s.en, ko: s.ko };
     if (kind === 'smean') { it.block = { text: s.en, say: s.en, long: 1 }; it.label = { t: 'ko', text: stripEnd(s.ko) }; }
-    else { it.block = { listen: 1, say: s.en, alt: s.ko, long: 1 }; it.label = { t: 'en', text: stripEnd(s.en) }; }
+    else { it.block = { listen: 1, say: s.en, alt: s.en, long: 1 }; it.label = { t: 'ko', text: stripEnd(s.ko) }; }
     out.push(it);
   });
   return out;
@@ -114,13 +114,18 @@ function sentSet(g) {
 function qaPlaus(A, B) { // B 의 대답이 A 의 질문에도 말이 되나
   if (A.q.toLowerCase() === B.q.toLowerCase()) return true;
   if (first2(A.q) !== first2(B.q)) return false;
-  if (/^why are you/i.test(A.q) && /^why are you/i.test(B.q)) return false;
   var own = content(B.q).filter(function (w) { return content(A.q).indexOf(w) < 0; });
   var ans = content(B.a);
   return !own.some(function (w) { return ans.indexOf(w) >= 0; });
 }
+function faces(it) {
+  var b = it.block, out = [it.label.text, b.text, b.alt, b.ko, b.say, it.en, it.q, it.a, it.ko && typeof it.ko === 'string' ? it.ko : ''];
+  return out.filter(Boolean).map(function (x) { return stripEnd(String(x)).toLowerCase().replace(/\s+/g, ' '); });
+}
 function clash(g, A, B) {
   if (A.key === B.key) return true;
+  var fa = faces(A), fb = faces(B); // 보이는 글자가 같은 블록이 다른 짝으로 같이 있으면 헷갈려요
+  for (var i = 0; i < fa.length; i++) if (fb.indexOf(fa[i]) >= 0) return true;
   if (A.label.text.toLowerCase() === B.label.text.toLowerCase()) return true;
   if (A.en && B.en && A.en.toLowerCase() === B.en.toLowerCase()) return true;
   if (A.kt && B.kt && koClash(A.kt, B.kt)) return true;
@@ -142,57 +147,6 @@ function clash(g, A, B) {
   return false;
 }
 
-/* ---------- 판 하나의 문제 더미: 칸(보드)을 채우고, 맞히면 그 칸만 새 문항으로 ---------- */
-function Deck(g, units, def, seed, kindIdx) {
-  this.g = g; this.units = units; this.def = def; this.R = rng(seed); this.cols = def.cols;
-  this.setKind(kindIdx || 0);
-}
-Deck.prototype.setKind = function (ki) {
-  var g = this.g, def = this.def, self = this;
-  var kinds = def.kinds; this.ki = ki % kinds.length; var kind = kinds[this.ki];
-  var pool = [];
-  this.units.forEach(function (u) { pool = pool.concat(itemsOf(g, u, kind)); });
-  // 같은 낱말이 여러 단원에 있으면 하나만
-  var seen = {}; pool = pool.filter(function (it) { if (seen[it.key]) return false; seen[it.key] = 1; return true; });
-  if (pool.length < 2 && kind !== 'mean') { // 자료가 모자라면 뜻 블록으로
-    pool = []; this.units.forEach(function (u) { pool = pool.concat(itemsOf(g, u, 'mean')); }); kind = 'mean';
-  }
-  this.kind = kind; this.pool = shuffle(pool, this.R); this.pi = 0;
-  // 칸을 다 못 채우면 같은 학년 다른 단원에서 '채움 칸'(묻지 않음)
-  var fill = [];
-  if (!this.def.mix) for (var u = 1; u <= 12; u++) if (this.units.indexOf(u) < 0) fill = fill.concat(itemsOf(g, u, kind));
-  this.fill = shuffle(fill, this.R);
-  this.board = [];
-  for (var c = 0; c < this.cols; c++) this.board.push(null);
-  for (c = 0; c < this.cols; c++) this.board[c] = this.pickFor(c);
-};
-Deck.prototype.ok = function (it, c) {
-  for (var i = 0; i < this.cols; i++) if (i !== c && this.board[i] && clash(this.g, it, this.board[i])) return false;
-  return true;
-};
-Deck.prototype.pickFor = function (c, avoidKey) {
-  var n = this.pool.length;
-  for (var k = 0; k < n; k++) {
-    var it = this.pool[(this.pi + k) % n];
-    if (it.key === avoidKey && n > this.cols) continue;
-    if (this.ok(it, c)) { this.pi = (this.pi + k + 1) % n; if (this.pi === 0) shuffle(this.pool, this.R); return it; }
-  }
-  for (k = 0; k < this.fill.length; k++) {
-    var f = this.fill[k];
-    if (this.ok(f, c)) { this.fill.push(this.fill.splice(k, 1)[0]); var o = Object.create(f); o.filler = 1; return o; }
-  }
-  return null;
-};
-Deck.prototype.replace = function (c) {
-  var old = this.board[c], i, S = [c], keep = {};
-  // 채움 칸은 비우고 정답이 될 칸부터 다시 뽑아요(바뀐 칸끼리 자리를 섞어 정답 칸이 늘 같은 자리에 오지 않게)
-  for (i = 0; i < this.cols; i++) if (i !== c && this.board[i] && this.board[i].filler) { keep[i] = this.board[i]; this.board[i] = null; S.push(i); }
-  this.board[c] = null; this.board[c] = this.pickFor(c, old && old.key) || old;
-  for (i = 0; i < this.cols; i++) if (keep[i]) this.board[i] = this.pickFor(i) || keep[i];
-  if (S.length > 1) { var items = S.map(function (j) { return this.board[j]; }, this); shuffle(items, this.R); S.forEach(function (j, k) { this.board[j] = items[k]; }, this); }
-};
-Deck.prototype.askable = function (c) { var it = this.board[c]; return it && !it.filler; };
-
 function total(g, u) { return keysOf(g, u).length; }
 function keysOf(g, u) {
   var U = unitOf(g, u), ks = [];
@@ -202,5 +156,5 @@ function keysOf(g, u) {
   return ks;
 }
 
-root.QG = { ROUNDS: ROUNDS, MIX: MIX, Deck: Deck, itemsOf: itemsOf, clash: clash, total: total, keysOf: keysOf, rng: rng, shuffle: shuffle, units: function (g) { return C['g' + g]; } };
+root.QG = { ROUNDS: ROUNDS, MIX: MIX, itemsOf: itemsOf, clash: clash, total: total, keysOf: keysOf, rng: rng, shuffle: shuffle, units: function (g) { return C['g' + g]; } };
 })(typeof window !== 'undefined' ? window : global);

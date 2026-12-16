@@ -124,3 +124,13 @@ body.port .nosnd{position:absolute;top:52px;right:0;font-size:12px}
 body.port .score small,body.port .nextBox small{display:none}
 body.port .score{min-width:58px;justify-content:center}
 body.port .goal b{font-size:13px}
+/* 두 칸 블록 조작 */
+#ctl{position:absolute;display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:3}
+#ctl button{border-radius:16px;background:var(--card);border:3px solid var(--line);box-shadow:0 4px 0 var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;touch-action:none}
+#ctl button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+#ctl button[data-k=drop]{background:var(--acc);color:#fff}
+body.port #ctl{grid-template-columns:1fr 1fr 1fr 1fr}
+#nx{display:flex;gap:4px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:44px}
+#nx .mb{flex:1;min-width:0;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:13px;line-height:1.1;padding:3px 4px;border:2px solid var(--line);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);text-shadow:0 1px 0 rgba(0,0,0,.35);overflow:hidden;word-break:keep-all;max-height:56px}
+body.port #nx{min-width:110px;max-width:150px;min-height:34px}
+body.port #nx .mb{font-size:11px}
