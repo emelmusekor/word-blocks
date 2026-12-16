@@ -27,6 +27,12 @@ for (var i = 0; i < qa.length; i++) for (var j = 0; j < qa.length; j++) {
 // 알려진 사례: 6학년 8단원 Why are you upset? / sad?
 var u8 = QG.itemsOf(6, 8, 'qa'), up = u8.filter(function (x) { return /upset/.test(x.q); })[0], sd = u8.filter(function (x) { return /sad/.test(x.q); })[0];
 if (up && sd && !QG.clash(6, up, sd)) bad('6-8 Why are you upset?/sad? 가 같이 놓임');
+// 1-2) 그림 짝: 서로 바꿔도 말이 되는 그림(웃는 얼굴 등)·같은 그림·뜻이 겹치는 낱말은 같이 놓이면 오류
+[4, 6].forEach(function (g) { for (var u = 1; u <= 12; u++) ['pic', 'listen'].forEach(function (k) { var it = QG.itemsOf(g, u, k);
+  it.forEach(function (A) { it.forEach(function (B) { if (A === B || QG.clash(g, A, B)) return;
+    if (A.emoji && B.emoji && (A.emoji === B.emoji || QG.lookalike(A.emoji, B.emoji))) bad('그림 짝 헷갈림 g' + g + 'u' + u + ': ' + A.en + A.emoji + ' / ' + B.en + B.emoji); }); }); }); });
+var p41 = QG.itemsOf(4, 1, 'pic'), gr = p41.filter(function (x) { return x.en === 'great'; })[0], gd = p41.filter(function (x) { return x.en === 'good'; })[0];
+if (gr && gd && !QG.clash(4, gr, gd)) bad('4-1 great/good 그림이 같이 놓임');
 // 2) 빈칸
 [4, 6].forEach(function (g) { var bl = []; for (var u = 1; u <= 12; u++) bl = bl.concat(QG.itemsOf(g, u, 'blank'));
   var sent = {}; QG.units(g).forEach(function (U) { U.sentences.forEach(function (x) { sent[x.en.replace(/[.?!]+$/, '').toLowerCase()] = 1; }); });

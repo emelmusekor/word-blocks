@@ -23,8 +23,18 @@ function newState(o) {
   };
   S.gt = S.P;
   for (var r = 0; r < ROWS; r++) { var row = []; for (var c = 0; c < S.cols; c++) row.push(null); S.grid.push(row); }
+  seedBoard(S);
   S.next = makePiece(S);
   return S;
+}
+/* 판을 시작할 때 맨 아랫줄에 블록 몇 개를 놓아 두어, 첫 블록부터 붙일 짝이 보이게 해요 */
+function seedBoard(S) {
+  var cs = S.cols >= 5 ? [0, 2, 4] : [0, 3];
+  cs.forEach(function (c) {
+    var it = newItem(S); if (!it) return;
+    var side = S.R() < 0.5 ? 'a' : 'b';
+    S.grid[ROWS - 1][c] = cellOf(S, it, side); addOpen(S, it, side);
+  });
 }
 function ev(S, e) { S.ev.push(e); }
 
@@ -196,7 +206,7 @@ function step(S, dt) {
   S.idleT += dt;
   var nap = S.idleT > 5;
   if (nap && !S.sleepy) { S.sleepy = true; ev(S, { t: 'sleepy' }); }
-  S.gt -= dt * (nap ? 4 : 1);
+  S.gt -= dt * (nap ? 5 : 1);
   if (S.gt <= 0) { S.gt = S.P; addGarbage(S); if (S.over) return; }
   if (S.boss) {
     S.boss.bt -= dt;
