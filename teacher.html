@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>단어 블록 선생님 안내</title>
+<style>body{font-family:"Malgun Gothic",sans-serif;max-width:780px;margin:0 auto;padding:18px;line-height:1.65;color:#2b2f55;background:#eef8ff}h1{margin:.2em 0}h2{margin-top:1.4em;border-bottom:3px solid #8fd0ff}code{background:#dcefff;padding:1px 6px;border-radius:6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bcdcf5;padding:4px 8px;font-size:14px;vertical-align:top}a{color:#1f5f9a}</style></head><body>
+<h1>단어 블록 선생님 안내</h1><p><a href="index.html">게임으로 돌아가기</a></p>
+<h2>하는 법</h2>
+<p>영어가 적힌 블록이 위에서 떨어져요. 아래 칸 이름표(그림·뜻·문장·대답) 가운데 맞는 칸을 누르면(키보드는 ←→ 와 스페이스, 또는 숫자 1~4) 블록이 그 칸으로 떨어져요. 맞으면 맨 아랫줄이 지워지고, 틀리면 그 칸에 회색 돌이 쌓여요. 가만히 있으면 아래에서 줄이 밀려 올라오고, 돌이 꼭대기 빨간 선에 닿으면 그 판은 끝나요. 판이 진행될수록 빨라져요. 높이 있을 때 빨리 떨어뜨릴수록 점수가 커요.</p>
+<p>틀린 블록은 조금 뒤 '다시!' 표시와 함께 한 번 더 나와요. 반짝이는 금 블록은 맞히면 두 줄이 지워지고 틀리면 돌이 두 개 쌓여요.</p>
+<h2>한 단원, 한 차시(40분)</h2>
+<p>단원마다 판이 6개 차례로 열려요. 한 판은 2~3분이에요. 별(틀린 블록이 적을수록 많음)과 최고 점수가 남고, 단원 메달(🥉 마지막 판, 🥈 별 12개, 🥇 별 16개)이 붙어요. 같은 판에서 두 번 지면 다음 도전은 조금 느리게 시작해요. 여러 단원의 첫 판을 깨면 '섞어 도전'이 열려요. 모은 별로 블록 모양(보석·나무·네온)이 열려요.</p>
+<table><tr><th>판</th><th>4학년 (낱말 중심)</th><th>6학년 (문장·묻고 답하기 중심)</th></tr>
+<tr><td>1</td><td>그림 블록: 낱말 → 그림 칸</td><td>뜻 블록: 낱말 → 뜻 칸 (4칸)</td></tr>
+<tr><td>2</td><td>뜻 블록: 낱말 → 뜻 칸</td><td>문장 블록: 문장 → 우리말 뜻 칸</td></tr>
+<tr><td>3</td><td>소리 블록: 듣고 → 낱말 칸</td><td>빈칸 블록: 낱말 → 빈칸이 있는 문장 칸</td></tr>
+<tr><td>4</td><td>거꾸로 블록: 그림·뜻 → 낱말 칸 (4칸)</td><td>묻고 답하기: 질문 → 알맞은 대답 칸</td></tr>
+<tr><td>5</td><td>문장 블록: 짧은 문장 → 뜻 칸</td><td>듣고 쌓기: 문장을 듣고 → 문장 칸</td></tr>
+<tr><td>6</td><td>보스 '구름 대장': 위 다섯 가지가 번갈아</td><td>보스 '폭풍 구름': 위 다섯 가지가 번갈아</td></tr></table>
+<h2>바로 들어가는 주소</h2>
+<p><code>?g=4&amp;u=3</code> 처럼 학년(g)과 단원(u)을 붙이면 그 단원 판 화면으로 바로 열려요. 반 코드 칸에 <code>AAAAA</code>를 넣으면 서버 없이 이 기기에서만 해요. <code>?solo</code>는 선생님 미리보기(모든 판 열림, 기록 안 함), <code>?nosound</code>는 듣기 블록을 글자로 보여 줘요.</p>
+<p>영어는 기기의 음성으로 읽어 줘요. 음성이 없으면 듣기 블록에 글자(그림이나 우리말)가 나와요. 학생 화면에는 정답률을 보여 주지 않아요.</p>
+<h2>단원별 내용</h2><div id="t"></div>
+<script src="content.js"></script><script>
+let h='';for(const g of [4,6]){h+='<h3>'+g+'학년</h3><table><tr><th>단원</th><th>주제</th><th>낱말·문장·묻고 답하기</th></tr>';ENG_CONTENT['g'+g].forEach(u=>{h+='<tr><td>'+u.n+'</td><td>'+u.title+' ('+u.titleKo+')</td><td>'+u.words.length+' · '+u.sentences.length+' · '+u.qa.length+'</td></tr>'})
+h+='</table>'}document.getElementById('t').innerHTML=h</script></body></html>
