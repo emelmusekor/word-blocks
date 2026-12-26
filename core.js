@@ -18,7 +18,7 @@ function newState(o) {
     v: def.v * (1 - 0.12 * help), P: def.P + help * 2, gt: 0, fallT: 0, lockT: 0,
     prog: 0, goal: def.goal, pops: 0, chances: 0, miss: 0, missed: {}, again: [], combo: 0, maxCombo: 0, score: 0, t: 0, level: 1,
     over: false, win: false, wait: 0.9, ev: [], learned: {}, redo: 0, spawnN: 0, help: help, soft: false,
-    idleT: 0, sleepy: false, phase: 0, kindsNow: def.boss ? [def.kinds[0]] : def.kinds,
+    idleT: 0, sleepy: false, pace: 0.7, phase: 0, kindsNow: def.boss ? [def.kinds[0]] : def.kinds,
     boss: def.boss ? { hp: def.goal, max: def.goal, every: o.g === 6 ? 30 : 26, bt: o.g === 6 ? 30 : 26, warned: false } : null
   };
   S.gt = S.P;
@@ -93,12 +93,23 @@ function free(S, r, c) { return c >= 0 && c < S.cols && r < ROWS && (r < 0 || S.
 function pos(P) { var o = OFF[P.rot]; return [[P.r, P.c], [P.r + o[0], P.c + o[1]]]; }
 function fits(S, P) { var p = pos(P); return free(S, p[0][0], p[0][1]) && free(S, p[1][0], p[1][1]) && p[0][0] >= 0 && p[1][0] >= -1; }
 
+/* 블록에 적힌 글을 다 읽고 놓을 시간(초). 천천히 읽는 학생 기준: 영어 1초에 5글자, 우리말 9글자 */
+function readTime(cells) {
+  var s = cells.map(function (x) { return !x.it ? '' : x.k === 'a' ? x.it.block.text : x.it.label.text || ''; }).join('');
+  return 2 + (s.match(/[A-Za-z]/g) || []).length / 5 + (s.match(/[가-힣]/g) || []).length / 9;
+}
+/* 읽는 빠르기를 재서 블록과 돌이 내려오는 빠르기를 맞춰요(1 보통 ~ 0.4 천천히). 마지막으로 손댄 때까지만 재요 */
+function notePace(S, P) {
+  if (P.act == null) return;
+  var usual = 2.1 + (P.read - 2) * 0.45;
+  S.pace = S.pace * 0.5 + 0.5 * Math.max(0.4, Math.min(1, usual / Math.max(0.5, P.act - P.born)));
+}
 function spawn(S) {
   var pc = S.next || makePiece(S);
   recount(S, pc && pc.cells);
   S.next = makePiece(S);
   if (!pc) { S.over = true; S.win = false; ev(S, { t: 'lose' }); return; }
-  var P = { cells: pc.cells, r: 0, c: Math.floor((S.cols - 1) / 2), rot: 0, born: S.t };
+  var P = { cells: pc.cells, r: 0, c: Math.floor((S.cols - 1) / 2), rot: 0, born: S.t, read: readTime(pc.cells), act: null };
   S.spawnN++; S.fallT = 0; S.lockT = 0;
   pc.cells.forEach(function (cl) { if (cl.it) { var i = S.recent.indexOf(cl.key); if (i >= 0) S.recent.splice(i, 1); S.recent.push(cl.key); if (S.recent.length > 6) S.recent.shift(); } });
   if (!fits(S, P)) { S.cur = P; S.over = true; S.win = false; ev(S, { t: 'lose' }); return; }
@@ -111,7 +122,7 @@ function move(S, dc) {
   var P = S.cur; if (!P || S.over || S.wait > 0) return false;
   var Q = { cells: P.cells, r: P.r, c: P.c + dc, rot: P.rot };
   if (!fits(S, Q)) return false;
-  P.c = Q.c; S.lockT = 0; ev(S, { t: 'move' }); return true;
+  P.c = Q.c; P.act = S.t; S.lockT = 0; ev(S, { t: 'move' }); return true;
 }
 function moveTo(S, c) { var P = S.cur; if (!P) return false; var ok = false; while (P.c !== c) { if (!move(S, c > P.c ? 1 : -1)) break; ok = true; } return ok; }
 function rotate(S, dir) {
@@ -120,13 +131,14 @@ function rotate(S, dir) {
   var tries = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]];
   for (var i = 0; i < tries.length; i++) {
     var Q = { cells: P.cells, r: P.r + tries[i][0], c: P.c + tries[i][1], rot: nr };
-    if (fits(S, Q)) { P.r = Q.r; P.c = Q.c; P.rot = nr; S.lockT = 0; ev(S, { t: 'rot' }); return true; }
+    if (fits(S, Q)) { P.r = Q.r; P.c = Q.c; P.rot = nr; P.act = S.t; S.lockT = 0; ev(S, { t: 'rot' }); return true; }
   }
   return false;
 }
 function down(S) { var P = S.cur, Q = { cells: P.cells, r: P.r + 1, c: P.c, rot: P.rot }; if (fits(S, Q)) { P.r++; return true; } return false; }
 function drop(S) {
   var P = S.cur; if (!P || S.over || S.wait > 0) return false;
+  if (!S.sleepy) P.act = S.t;
   var n = 0; while (down(S)) n++;
   S.score += n * 2; ev(S, { t: 'hard', n: n, p: P });
   lock(S); return true;
@@ -160,6 +172,7 @@ function reach(S, P) {
 }
 function lock(S) {
   var P = S.cur; if (!P) return;
+  notePace(S, P);
   var can = reach(S, P), p = pos(P), placed = [];
   for (var i = 0; i < 2; i++) { var r = p[i][0], c = p[i][1]; if (r < 0) { S.over = true; S.win = false; S.cur = null; ev(S, { t: 'lose' }); return; } S.grid[r][c] = P.cells[i]; placed.push(P.cells[i]); }
   S.cur = null; ev(S, { t: 'lock' });
@@ -235,17 +248,18 @@ function step(S, dt) {
   S.t += dt;
   if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { S.wait = 0; spawn(S); } return; }
   S.idleT += dt;
-  var nap = S.idleT > 5;
+  var nap = S.sleepy || S.idleT > 2 + Math.max(3, S.cur ? S.cur.read : 0);
   if (nap && !S.sleepy) { S.sleepy = true; ev(S, { t: 'sleepy' }); }
-  S.gt -= dt * (nap ? 5 : 1);
+  S.gt -= dt * (nap ? 5 : S.pace);
   if (S.gt <= 0) { S.gt = S.P; addGarbage(S); if (S.over) return; }
   if (S.boss) {
-    S.boss.bt -= dt;
+    S.boss.bt -= dt * (nap ? 1 : S.pace);
     if (S.boss.bt <= 2.2 && !S.boss.warned) { S.boss.warned = true; ev(S, { t: 'warn' }); }
     if (S.boss.bt <= 0) { S.boss.bt = S.boss.every; S.boss.warned = false; addGarbage(S, 'boss'); if (S.over) return; }
   }
   var P = S.cur; if (!P) return;
-  S.fallT += dt * S.v * (S.soft ? 12 : 1) * (nap ? 3 : 1);
+  if (S.soft && !P.soft) { P.soft = 1; P.act = S.t; }
+  S.fallT += dt * S.v * (S.soft ? 12 : 1) * (nap ? 3 : S.pace);
   while (S.fallT >= 1 && S.cur) {
     S.fallT -= 1;
     if (!down(S)) { S.fallT = 0; break; }

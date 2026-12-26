@@ -389,6 +389,8 @@ function drawMascot(c, S, dt) {
 /* ---------------- 입력: 끌어서 옮기기, 톡 눌러 돌리기, 아래로 쓸어 내리기 ---------------- */
 var drag = null;
 function playing() { var S = WB.S; return S && !S.over && !WB.paused && !WB.auto && S.cur && document.getElementById('game').classList.contains('show'); }
+// 휙 끌고 바로 다른 단추를 눌러도 그 누름이 사라지지 않게
+cv.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
 cv.addEventListener('pointerdown', function (e) {
   if (!playing()) return; ac();
   if (e.clientX < L.bx - 30 || e.clientX > L.bx + L.cw * WB.S.cols + 30) return;
