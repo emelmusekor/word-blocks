@@ -171,3 +171,4 @@ body:not(.port) #nx .mb{min-height:44px;width:100%}
 /* 판: 휴대폰 세로는 남은 짝과 점수를 위아래로, 가로는 오른쪽 칸을 줄여 멈춤 단추가 조작 단추에 가리지 않게 */
 @media (max-width:560px){body.port #nx{width:106px}body.port #pl{flex-direction:column}body.port .goal{flex:none;gap:4px}body.port .gbar{height:14px}body.port .score{padding:1px 8px}body.port .combo{top:86px}}
 @media (max-height:480px){.pan{gap:6px}.pan>div,.pan>button{border-width:2px;border-radius:12px;padding:5px 8px}.lvl,.nextBox small{display:none}body:not(.port) #nx .mb{min-height:36px;max-height:46px}.pan .ib{width:42px;height:42px}}
+@media (max-width:480px){#banner small{font-size:16px;padding:6px 12px}}
