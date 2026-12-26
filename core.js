@@ -16,7 +16,7 @@ function newState(o) {
     g: o.g, u: o.u, ri: o.ri, def: def, units: units, seed: seed, R: QG.rng(seed + 7), cols: def.cols,
     grid: [], cur: null, next: null, open: {}, stuck: {}, recent: [], pools: {}, nid: 1,
     v: def.v * (1 - 0.12 * help), P: def.P + help * 2, gt: 0, fallT: 0, lockT: 0,
-    prog: 0, goal: def.goal, pops: 0, chances: 0, miss: 0, missed: {}, combo: 0, maxCombo: 0, score: 0, t: 0, level: 1,
+    prog: 0, goal: def.goal, pops: 0, chances: 0, miss: 0, missed: {}, again: [], combo: 0, maxCombo: 0, score: 0, t: 0, level: 1,
     over: false, win: false, wait: 0.9, ev: [], learned: {}, redo: 0, spawnN: 0, help: help, soft: false,
     idleT: 0, sleepy: false, phase: 0, kindsNow: def.boss ? [def.kinds[0]] : def.kinds,
     boss: def.boss ? { hp: def.goal, max: def.goal, every: o.g === 6 ? 30 : 26, bt: o.g === 6 ? 30 : 26, warned: false } : null
@@ -172,7 +172,7 @@ function lock(S) {
     var mate = findMate(S, cl); if (!mate) return;
     S.stuck[cl.key] = 1;
     if (done || !can[cl.id]) return;
-    done = true; S.chances++; S.miss++; S.missed[cl.key] = 1; S.combo = 0; ev(S, { t: 'miss', cell: cl, mate: mate });
+    done = true; S.chances++; S.miss++; S.missed[cl.key] = 1; S.again.push(cl.key); S.combo = 0; ev(S, { t: 'miss', cell: cl, mate: mate });
   });
   var lv = 1 + Math.floor(S.prog / 6);
   if (lv > S.level) { S.level = lv; S.v *= 1.1; S.P = Math.max(5, S.P - 0.6); ev(S, { t: 'level', n: lv }); }

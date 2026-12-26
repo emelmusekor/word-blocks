@@ -26,11 +26,11 @@ a{color:inherit}
 .gb b{font-size:21px}.gb small{font-size:13px;color:var(--sub)}
 .gb.on{opacity:1;background:var(--acc2);color:#2b2f55}
 .gb.on small{color:#5a4a10}
-#unitGrid{flex:1 1 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(60px,92px);gap:12px;padding:8px 16px;overflow:auto;align-content:center}
+#unitGrid{flex:1 1 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:14px;padding:10px 16px;overflow:auto;align-content:start}
 .uc{position:relative;border-radius:16px;background:var(--card);border:3px solid var(--line);box-shadow:0 5px 0 var(--line);padding:8px 10px 8px 54px;text-align:left;min-height:66px;display:flex;flex-direction:column;justify-content:center}
 .uc:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
 .uc .n{position:absolute;left:8px;top:50%;margin-top:-20px;width:38px;height:40px;border-radius:10px;color:#fff;font-weight:900;font-size:22px;-webkit-text-stroke:4px #2b2f55;paint-order:stroke;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);border:2px solid var(--line)}
-.uc b{font-size:15px;line-height:1.2}
+.uc b{font-size:16px;line-height:1.2;word-break:keep-all}
 .uc small{font-size:13px;color:var(--sub);margin-top:2px}
 .uc .md{position:absolute;right:8px;top:6px;font-size:18px}
 .uc.sel{outline:4px solid var(--acc3);outline-offset:1px}
@@ -93,11 +93,10 @@ body.port .rname,body.port .lvl{display:none}
 body.port .score b{font-size:18px}
 body.port .goal{flex:1;justify-content:center}
 body.port #pl{flex:1}
-body.port .combo{position:absolute;left:0;top:64px;font-size:16px;white-space:nowrap}
+body.port .combo{position:absolute;left:0;top:52px;font-size:16px;white-space:nowrap}
 body.port .nextBox{flex-direction:row}
-body.port #nx{min-height:34px;font-size:14px;min-width:84px;max-width:120px}
 body.port .ib{width:40px;height:40px}
-body.port .nosnd{position:absolute;top:52px;right:0;font-size:12px}
+body.port #pr{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:5px 6px;align-items:start;justify-items:center}body.port .nextBox{grid-row:1/3}body.port .nosnd{grid-column:2;font-size:12px;line-height:1.15;padding:3px 4px;width:68px;white-space:normal;word-break:keep-all}
 #banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;text-align:center;transition:opacity .25s,transform .25s;z-index:5}
 #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #banner b{display:block;font-size:40px;font-weight:900;color:#fff;text-shadow:0 4px 0 var(--line),0 0 18px rgba(0,0,0,.35);-webkit-text-stroke:2px var(--line);paint-order:stroke}
@@ -133,7 +132,42 @@ body:not(.port) #ctl [data-k=rot],body:not(.port) #ctl [data-k=drop]{order:2}
 body.port #ctl{grid-template-columns:1fr 1fr 1fr 1fr}
 #nx{display:flex;gap:4px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:44px}
 #nx .mb{flex:1;min-width:0;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:15px;line-height:1.12;padding:4px 5px;border:2px solid var(--line);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);text-shadow:0 1px 0 rgba(0,0,0,.35);overflow:hidden;word-break:keep-all;min-height:52px;max-height:76px}
-body.port #nx{min-width:110px;max-width:150px;min-height:34px}
-body.port #nx .mb{font-size:11px!important;min-height:34px;max-height:48px}
+body.port #nx{flex-direction:column;width:250px;min-width:0;max-width:none;min-height:0}
+body.port #nx .mb{flex:none;width:100%;height:32px;min-height:0;max-height:none;padding:1px 4px}
 body:not(.port) #nx{flex-direction:column}
 body:not(.port) #nx .mb{min-height:44px;width:100%}
+/* 단원 고르기 공통 규칙 — 휴대폰 세로: 제목·학년·아래 단추는 제자리, 단원 목록만 넘겨 보고 카드는 글자 줄 수만큼 늘어나요 */
+@media (max-width:560px) and (min-height:481px){
+ #title{overflow:hidden}
+ #title>*{flex:none}
+ #title #unitGrid{flex:1 1 0;min-height:0;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;margin:0;padding:8px 14px 30px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent)}
+ #title .uc{height:auto;min-height:76px}
+ #title .foot{position:static;width:100%;margin:0;padding:2px 14px 8px;justify-content:center}
+}
+/* 휴대폰 가로: 화면 전체를 넘겨 봐요 */
+@media (max-height:480px){
+ #title{overflow-x:hidden;overflow-y:auto}
+ #title>*{flex:none}
+ #title #unitGrid{overflow:visible;grid-auto-rows:max-content;align-content:start}
+ #title .uc{height:auto}
+ #title .foot{position:static;margin:0;justify-content:center}
+}
+@media (min-width:561px) and (min-height:700px){.uc{min-height:116px;padding-left:64px}.uc .n{left:10px;width:44px;height:46px;margin-top:-23px;font-size:25px}.uc b{font-size:18px}.uc small{font-size:14px}}
+@media (max-width:560px) and (min-height:481px){
+ .logo{height:52px}.gradeRow{padding:4px 14px 6px}.gb{padding:6px 10px}
+ .uc{padding:10px 8px 10px 46px}.uc .n{left:7px;width:32px;height:34px;margin-top:-17px;font-size:18px}.uc b{font-size:15px}.uc .md{left:26px;right:auto;top:50%;margin-top:4px;font-size:18px}
+ .trow{gap:8px;padding:4px 14px}.pill.mix{width:100%;font-size:14px;padding:9px 12px}
+}
+/* 결과: 다시 볼 말 */
+.rev{display:flex;flex-direction:column;gap:6px;width:100%;max-width:420px}.rev b{font-size:15px;text-align:left}
+.rev button{display:flex;flex-direction:column;gap:1px;width:100%;min-height:44px;padding:6px 14px;border-radius:12px;text-align:left;background:var(--card2);border:2px solid var(--line);color:var(--ink)}
+.rev button span{font-size:17px;font-weight:800;line-height:1.25}.rev button small{font-size:14px;opacity:.85;line-height:1.25}
+@media (max-height:480px){.rev button:nth-of-type(n+3){display:none}}
+.card>*{flex:none}
+/* 판 고르기: 화면이 낮으면 넘겨 봐요 */
+@media (max-width:560px),(max-height:480px){#rounds{overflow-x:hidden;overflow-y:auto}#rounds>*{flex:none}}
+@media (max-height:480px){#rGrid{align-content:start}.rc{min-height:104px;padding:8px}}
+.rmsg{word-break:keep-all}
+/* 판: 휴대폰 세로는 남은 짝과 점수를 위아래로, 가로는 오른쪽 칸을 줄여 멈춤 단추가 조작 단추에 가리지 않게 */
+@media (max-width:560px){body.port #nx{width:106px}body.port #pl{flex-direction:column}body.port .goal{flex:none;gap:4px}body.port .gbar{height:14px}body.port .score{padding:1px 8px}body.port .combo{top:86px}}
+@media (max-height:480px){.pan{gap:6px}.pan>div,.pan>button{border-width:2px;border-radius:12px;padding:5px 8px}.lvl,.nextBox small{display:none}body:not(.port) #nx .mb{min-height:36px;max-height:46px}.pan .ib{width:42px;height:42px}}

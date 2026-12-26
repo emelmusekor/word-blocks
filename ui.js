@@ -22,7 +22,9 @@ function cleared(g, u) { return prog(g, u).st.filter(function (x) { return x > 0
 function learnedN(g, u) { var p = prog(g, u), ks = QG.keysOf(g, u); return ks.filter(function (k) { return p.learned[k]; }).length; }
 function medal(g, u) { var p = prog(g, u), n = QG.ROUNDS[g].length, s = starSum(g, u); if (!p.st[n - 1]) return ''; if (cleared(g, u) >= n && s >= 16) return '🥇'; if (cleared(g, u) >= n && s >= 12) return '🥈'; return '🥉'; }
 function gradeStars(g) { var t = 0; for (var u = 1; u <= 12; u++) t += starSum(g, u); return t; }
-function show(id) { document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('show', s.id === id); }); G.screen = id; }
+function show(id) { document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('show', s.id === id); }); G.screen = id; if (id === 'title') seeUnit(G.u); }
+/* 목록이 길어 넘겨 볼 때, 고른 단원이 보이게 */
+function seeUnit(u) { var g = $('#unitGrid'), b = g.querySelector('[data-u="' + u + '"]'); if (!b || g.scrollHeight <= g.clientHeight + 4) return; g.scrollTop += b.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - b.offsetHeight) / 2; }
 function setGrade(g) { G.g = g; WB.grade = g; document.body.className = 'g' + g + (document.body.classList.contains('port') ? ' port' : ''); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
 function saveSel() { sel = { g: G.g, u: G.u }; store.set('sel', sel); }
@@ -38,7 +40,7 @@ function renderTitle() {
   var units = QG.units(G.g), h = '';
   units.forEach(function (U, i) {
     var u = i + 1, n = QG.ROUNDS[G.g].length;
-    h += '<button class="uc' + (u === G.u ? ' sel' : '') + '" data-u="' + u + '"><span class="n" style="background:' + WB.PAL[i % 6] + '">' + u + '</span><b>' + esc(U.titleKo) + '</b><small>' + esc(U.title) + ' · ★' + starSum(G.g, u) + '/' + (n * 3) + '</small><span class="md">' + medal(G.g, u) + '</span></button>';
+    h += '<button class="uc' + (u === G.u ? ' sel' : '') + '" data-u="' + u + '"><span class="n" style="background:' + WB.PAL[i % 6] + '">' + u + '</span><b>' + esc(U.titleKo) + '</b><small>' + esc(U.title) + '</small><small class="ss">★ ' + starSum(G.g, u) + '/' + (n * 3) + '</small><span class="md">' + medal(G.g, u) + '</span></button>';
   });
   $('#unitGrid').innerHTML = h;
   var mu = mixUnits(G.g), mb = $('#bMix');
@@ -115,7 +117,7 @@ WB.onSpawn = function (S) {
   var n = S.next, nx = $('#nx');
   nx.innerHTML = WB.nextHTML(n);
   var lc = S.cur && S.cur.cells.filter(function (x) { return x.it && x.k === 'a' && x.it.block.listen; })[0], listen = !!lc;
-  $('#bSay').classList.toggle('on', listen);
+  $('#bSay').classList.toggle('on', listen); WB.fitTop();
   if (listen && !WB.mute()) $('#bNoSnd').classList.add('on');
 };
 WB.onTick = function (S) {
@@ -128,7 +130,7 @@ function updNoSnd() {
   var b = $('#bNoSnd'), S = WB.S, listenRound = S && S.def.kinds.some(function (k) { return k === 'listen' || k === 'slisten'; });
   b.classList.toggle('on', !!listenRound);
   b.textContent = WB.mute() ? '소리로 듣기' : '소리가 안 나요';
-  if (S && S.next && !S.over) $('#nx').innerHTML = WB.nextHTML(S.next);
+  if (S && S.next && !S.over) { $('#nx').innerHTML = WB.nextHTML(S.next); WB.fitTop(); }
 }
 WB.onNoSnd = function (v, auto) { if (!auto) store.set('nosnd', v); updNoSnd(); };
 $('#bNoSnd').addEventListener('click', function () { var v = !WB.mute(); if (!v && !WB.snd) { WB.snd = true; store.set('snd', true); refreshSnd(); } WB.setNoSnd(v); if (WB.S) WB.onSpawn(WB.S); });
@@ -148,6 +150,21 @@ addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 
 document.addEventListener('visibilitychange', function () { if (document.hidden && G.screen === 'game' && WB.S && !WB.S.over && !AUTO) pause(true); });
 
 /* ---------- 결과 ---------- */
+/* 결과 화면 '다시 볼 말': 틀린 것을 최대 세 개, 누르면 읽어 줘요 */
+function revHtml(g, keys) {
+  var out = [], seen = {}, C = window.ENG_CONTENT['g' + g];
+  (keys || []).forEach(function (k) {
+    var p = k.slice(2), hit = null;
+    C.forEach(function (U) {
+      if (hit) return;
+      if (k[0] === 'w') U.words.forEach(function (w) { if (!hit && w.en.toLowerCase() === p.toLowerCase()) hit = [w.en, w.ko]; });
+      else if (k[0] === 's') U.sentences.forEach(function (s) { if (!hit && s.en === p) hit = [s.en, s.ko]; });
+      else U.qa.forEach(function (q) { if (!hit && q.q + '|' + q.a === p) hit = [q.a, q.ko[1]]; });
+    });
+    if (hit && !seen[hit[0]] && out.length < 3) { seen[hit[0]] = 1; out.push(hit); }
+  });
+  return out.length ? '<div class="rev"><b>다시 볼 말</b>' + out.map(function (w) { return '<button data-say="' + esc(w[0]) + '"><span>' + esc(w[0]) + '</span><small>' + esc(w[1]) + '</small></button>'; }).join('') + '</div>' : '';
+}
 WB.onEnd = function (S) {
   var g = S.g, u = G.mix ? 'mix' : S.u, ri = G.mix ? 0 : S.ri, st = CORE.stars(S), p = prog(g, u);
   var oldBest = p.best[ri] || 0, newBest = S.win && S.score > oldBest;
@@ -169,14 +186,14 @@ WB.onEnd = function (S) {
   h += '<div class="rrow"><span>점수 ' + S.score + (newBest && oldBest ? ' <em class="newb">최고!</em>' : '') + '</span><span>최고 연속 ' + S.maxCombo + '</span>' + (G.mix ? '' : '<span>익힌 낱말·표현 🌟 ' + afterL + '/' + QG.total(g, u) + (afterL > beforeL ? ' <em class="newb">+' + (afterL - beforeL) + '</em>' : '') + '</span>') + '</div>';
   var msg = S.win ? (S.redo ? '틀렸던 것 ' + S.redo + '개를 다시 맞혔어요. 멋져요!' : (st === 3 ? '짝을 거의 놓치지 않았어요!' : '짝 옆에 바로 붙일수록 별이 늘어요.')) : (fails[fk] >= 2 ? '다음에는 조금 느리게 시작해요. 다시 해 봐요!' : '좋아요, 한 번 더!');
   if (S.win && hasNext && !p.st[ri + 1]) msg += ' 다음 판이 열렸어요.';
-  h += '<div class="rmsg">' + msg + '</div><div class="rbtns">';
+  h += '<div class="rmsg">' + msg + '</div>' + revHtml(g, S.again) + '<div class="rbtns">';
   if (hasNext) h += '<button class="big" data-a="next">다음 판</button>';
   h += '<button class="' + (hasNext ? 'pill' : 'big') + '" data-a="again">다시</button><button class="pill" data-a="back">' + (G.mix ? '처음으로' : '판 고르기') + '</button></div>';
   $('#resCard').innerHTML = h; $('#result').classList.add('show');
   if (AUTO && qs.has('all')) setTimeout(autoNext, 200);
 };
 $('#resCard').addEventListener('click', function (e) {
-  var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+  var b = e.target.closest('button'); if (!b) return; if (b.dataset.say) { WB.say(b.dataset.say, true); return; } var a = b.dataset.a;
   $('#result').classList.remove('show');
   if (a === 'next') play(G.g, G.u, G.ri + 1);
   else if (a === 'again') play(G.g, G.u, G.ri);

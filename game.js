@@ -68,22 +68,31 @@ WB.height = height;
 WB.layout = function () {
   W = innerWidth; H = innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
   [cv, bgc].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
-  var S = WB.S, port = W < H * 1.05 || W < 700;
+  var S = WB.S, port = W < H * 1.05 || (W < 700 && H > 480);
   document.body.classList.toggle('port', port);
   L.port = port;
   if (!S) { drawBg(bctx, true); return; }
   var cols = S.cols, long = isLong(S);
   var side = port ? 0 : Math.max(170, Math.min(260, W * 0.2));
-  var top = port ? (S.boss ? 116 : 70) : 14, bot = port ? 86 : 14, avail = W - 2 * side - (port ? 16 : 30);
+  var top = port ? (S.boss ? 140 : 94) : 14, bot = port ? (H < 700 ? 74 : 86) : 14, avail = W - 2 * side - (port ? 16 : 30);
   var ch = Math.floor((H - top - bot) / ROWS);
   var cw = Math.min(avail / cols, ch * (long ? 3.2 : 2.2));
   if (port) cw = avail / cols;
   L.side = side; L.ch = ch; L.cw = cw; L.cols = cols; L.top = top;
   L.bx = Math.round((W - cw * cols) / 2); L.by = top; L.wh = ROWS * ch;
   var pl = document.getElementById('pl'), pr = document.getElementById('pr'), ct = document.getElementById('ctl');
-  if (port) { pl.style.cssText = 'left:8px;top:8px;right:' + (Math.min(250, W * 0.48)) + 'px;width:auto'; pr.style.cssText = 'right:8px;top:8px;width:auto'; ct.style.cssText = 'left:8px;right:8px;bottom:8px;height:70px'; }
+  if (port) { pr.style.cssText = 'right:8px;top:8px;width:auto'; pl.style.cssText = 'left:8px;top:8px;width:auto'; ct.style.cssText = 'left:8px;right:8px;bottom:8px;height:' + (bot - 16) + 'px'; }
   else { var pw = side - 24; pl.style.cssText = 'left:12px;top:14px;width:' + pw + 'px'; pr.style.cssText = 'right:12px;top:14px;width:' + pw + 'px'; ct.style.cssText = 'right:12px;bottom:14px;width:' + pw + 'px;height:' + Math.min(170, pw * 0.8) + 'px'; }
+  WB.fitTop();
   drawBg(bctx, true);
+};
+/* 위쪽 띠: 왼쪽 칸이 오른쪽 칸에 가리지 않게, 다음 블록 글자는 칸에 들어가는 가장 큰 크기로 */
+WB.fitTop = function () {
+  if (L.port) document.getElementById('pl').style.right = document.getElementById('pr').offsetWidth + 14 + 'px';
+  document.querySelectorAll('#nx .mb').forEach(function (m) {
+    if (m.firstElementChild) return;
+    for (var f = 17; f >= 9; f--) { m.style.fontSize = f + 'px'; if (m.scrollHeight <= m.clientHeight && m.scrollWidth <= m.clientWidth) break; }
+  });
 };
 addEventListener('resize', function () { WB.layout(); });
 
@@ -171,7 +180,7 @@ function wrap(c, text, maxW, maxH, big, minF, weight) {
   return { f: Math.max(f, minF), lines: lines };
 }
 function textIn(c, text, x, y, w, h, big, color, stroke, minF) {
-  var r = wrap(c, text, w - 10, h - 6, big, minF || 10);
+  var r = wrap(c, text, w - 10, h - Math.max(5, Math.min(11, h * 0.16)), big, minF || 10);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   var lh = r.f * 1.15, y0 = y + h / 2 - (r.lines.length - 1) * lh / 2;
   r.lines.forEach(function (l, i) {
@@ -193,11 +202,11 @@ function cellFace(c, cl, x, y, w, h, falling) {
   if (cl.k === 'g') return;
   var it = cl.it, b = cl.k === 'a' ? it.block : null, lab = cl.k === 'b' ? it.label : null;
   if (b) {
-    if (b.listen) { if (falling && !WB.mute()) speaker(c, x + w / 2 - h * 0.3, y + h * 0.2, h * 0.6, white); else textIn(c, b.alt, x, y, w, h, Math.round(h * 0.4), white, st, 10); }
+    if (b.listen) { if (falling && !WB.mute()) speaker(c, x + w / 2 - h * 0.3, y + h * 0.2, h * 0.6, white); else textIn(c, b.alt, x, y, w, h, Math.round(h * 0.4), white, st, 8); }
     else if (b.emoji) emojiIn(c, b.emoji, x, y, w, h, 0.66);
-    else textIn(c, b.ko || b.text, x, y, w, h, Math.round(h * 0.42), white, st, 10);
+    else textIn(c, b.ko || b.text, x, y, w, h, Math.round(h * 0.42), white, st, 8);
   } else if (lab.t === 'emoji') emojiIn(c, lab.text, x, y, w, h, 0.7);
-  else textIn(c, lab.text, x, y, w, h, Math.round(h * 0.4), white, st, 10);
+  else textIn(c, lab.text, x, y, w, h, Math.round(h * 0.4), white, st, 8);
 }
 function miniHTML(cl) {
   if (!cl) return '';
@@ -244,7 +253,7 @@ WB.handleEvents = function (S) {
     else if (e.t === 'chain') { shake = 6; floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.35, e.n + '연쇄!', '#ffd84a', 40); }
     else if (e.t === 'miss') { misses.push({ id1: e.cell.id, id2: e.mate.cell.id, t: 0 }); SFX.bad(); mood = { t: 1.3, k: 'sad' }; shake = 5; }
     else if (e.t === 'garbage') { shake = 9; SFX.garbage(); if (e.why === 'boss') bolt = 1; for (var c = 0; c < S.cols; c++) burst(colX(c) + L.cw / 2, L.by + L.wh, '#9aa', 3, 140); }
-    else if (e.t === 'level') { SFX.level(); floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.13, '빨라져요!', '#fff', 34); }
+    else if (e.t === 'level') { SFX.level(); floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.36, '빨라져요!', '#fff', 34); }
     else if (e.t === 'warn') SFX.warn();
     else if (e.t === 'sleepy') floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.2, '블록이 밀려 와요!', '#ff8a7a', 28);
     else if (e.t === 'phase') WB.banner(S.def.name, '짝 종류가 바뀌었어요!', 1300);
@@ -325,14 +334,14 @@ function draw(dt) {
   if (streak) { streak.t += dt; var a2 = 1 - streak.t / 0.2; if (a2 <= 0) streak = null; else { var y0 = by + (streak.to - streak.n) * ch, y1 = by + (streak.to + 1) * ch, sg = c.createLinearGradient(0, y0, 0, y1); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(255,255,255,' + 0.6 * a2 + ')'); c.fillStyle = sg; c.fillRect(bx + streak.c0 * cw + cw * 0.15, y0, (streak.c1 - streak.c0 + 0.7) * cw, y1 - y0); } }
   links = links.filter(function (l) { l.t += dt; if (l.t > 0.4) return false; c.save(); c.globalAlpha = 1 - l.t / 0.4; c.strokeStyle = '#fff'; c.lineWidth = 10 * (1 - l.t / 0.4) + 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(l.x1, l.y1); c.lineTo(l.x2, l.y2); c.stroke(); c.beginPath(); c.arc((l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2, 20 + l.t * 160, 0, 7); c.lineWidth = 4; c.strokeStyle = '#ffd84a'; c.stroke(); c.restore(); return true; });
   if (S.boss) drawBoss(c, S, dt);
-  if (!L.port) drawMascot(c, S, dt);
+  if (!L.port && !(S.boss && H < 480)) drawMascot(c, S, dt);
   fx = fx.filter(function (p) { p.t += dt; if (p.t > p.life) return false; p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 6; c.save(); c.globalAlpha = 1 - p.t / p.life; c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.col; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); c.restore(); return true; });
   texts = texts.filter(function (t) { t.t += dt; if (t.t > 1.1) return false; c.save(); c.globalAlpha = Math.min(1, (1.1 - t.t) * 3); c.font = '900 ' + t.size + 'px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = line; var yy2 = t.y - t.t * 60; c.strokeText(t.s, t.x, yy2); c.fillStyle = t.col; c.fillText(t.s, t.x, yy2); c.restore(); return true; });
   c.restore();
 }
 function drawBoss(c, S, dt) {
   var g6 = WB.grade === 6, x, y, s;
-  if (L.port) { x = W / 2; y = 76; s = 0.34; } else { x = L.side / 2; y = H * 0.5; s = Math.min(1, L.side / 220); }
+  if (L.port) { x = W / 2; y = 104; s = 0.34; } else { x = L.side / 2; y = H * 0.5; s = Math.min(1, L.side / 220); if (H < 480) { y = H * 0.76; s *= 0.62; } }
   var bo = S.boss, angry = bo.warned, hit = bossHit;
   bossHit = Math.max(0, bossHit - dt * 2.5);
   c.save(); c.translate(x + (hit ? (Math.random() - 0.5) * 10 : 0), y + Math.sin(tNow * 2) * 6); c.scale(s, s);
