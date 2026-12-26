@@ -336,7 +336,7 @@ function draw(dt) {
   if (S.boss) drawBoss(c, S, dt);
   if (!L.port && !(S.boss && H < 480)) drawMascot(c, S, dt);
   fx = fx.filter(function (p) { p.t += dt; if (p.t > p.life) return false; p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 6; c.save(); c.globalAlpha = 1 - p.t / p.life; c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.col; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); c.restore(); return true; });
-  texts = texts.filter(function (t) { t.t += dt; if (t.t > 1.1) return false; c.save(); c.globalAlpha = Math.min(1, (1.1 - t.t) * 3); c.font = '900 ' + t.size + 'px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = line; var yy2 = t.y - t.t * 60; c.strokeText(t.s, t.x, yy2); c.fillStyle = t.col; c.fillText(t.s, t.x, yy2); c.restore(); return true; });
+  texts = texts.filter(function (t) { t.t += dt; if (t.t > 1.1) return false; c.save(); c.globalAlpha = Math.min(1, (1.1 - t.t) * 3); c.font = '900 ' + t.size + 'px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = line; var yy2 = t.y - t.t * 60, hw = c.measureText(t.s).width / 2 + 8, xx2 = Math.max(hw, Math.min(W - hw, t.x)); c.strokeText(t.s, xx2, yy2); c.fillStyle = t.col; c.fillText(t.s, xx2, yy2); c.restore(); return true; });
   c.restore();
 }
 function drawBoss(c, S, dt) {
