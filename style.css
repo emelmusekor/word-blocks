@@ -29,9 +29,9 @@ a{color:inherit}
 #unitGrid{flex:1 1 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(60px,92px);gap:12px;padding:8px 16px;overflow:auto;align-content:center}
 .uc{position:relative;border-radius:16px;background:var(--card);border:3px solid var(--line);box-shadow:0 5px 0 var(--line);padding:8px 10px 8px 54px;text-align:left;min-height:66px;display:flex;flex-direction:column;justify-content:center}
 .uc:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
-.uc .n{position:absolute;left:8px;top:50%;margin-top:-20px;width:38px;height:40px;border-radius:10px;color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);border:2px solid var(--line)}
+.uc .n{position:absolute;left:8px;top:50%;margin-top:-20px;width:38px;height:40px;border-radius:10px;color:#fff;font-weight:900;font-size:22px;-webkit-text-stroke:4px #2b2f55;paint-order:stroke;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);border:2px solid var(--line)}
 .uc b{font-size:15px;line-height:1.2}
-.uc small{font-size:12px;color:var(--sub);margin-top:2px}
+.uc small{font-size:13px;color:var(--sub);margin-top:2px}
 .uc .md{position:absolute;right:8px;top:6px;font-size:18px}
 .uc.sel{outline:4px solid var(--acc3);outline-offset:1px}
 .trow{display:flex;gap:12px;align-items:center;padding:6px 16px;flex:0 0 auto;flex-wrap:wrap}
@@ -41,9 +41,9 @@ a{color:inherit}
 .sk{width:46px;height:46px;border-radius:12px;border:3px solid var(--line);position:relative;overflow:hidden}
 .sk.on{outline:4px solid var(--acc3)}
 .sk.lock{filter:grayscale(1);opacity:.55}
-.sk i{position:absolute;bottom:0;left:0;right:0;font-size:10px;font-style:normal;font-weight:800;background:rgba(0,0,0,.55);color:#fff;text-align:center}
+.sk i{position:absolute;bottom:0;left:0;right:0;font-size:12px;line-height:15px;font-style:normal;font-weight:800;background:rgba(0,0,0,.72);color:#fff;text-align:center}
 .foot{display:flex;gap:14px;justify-content:flex-end;align-items:center;padding:6px 16px 10px;font-size:13px;flex:0 0 auto}
-.foot a{opacity:.75}
+.foot a{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;font-size:15px}
 /* 판 고르기 */
 .stt{font-weight:900;font-size:22px;text-align:center;flex:1;text-shadow:0 2px 0 rgba(255,255,255,.5)}
 body.g6 .stt{text-shadow:0 2px 0 rgba(0,0,0,.4)}
@@ -57,7 +57,7 @@ body.g6 .stt{text-shadow:0 2px 0 rgba(0,0,0,.4)}
 .rc b{font-size:18px}
 .rc .st{font-size:20px;letter-spacing:2px;color:#f2b400}
 .rc .st .e{color:rgba(120,120,150,.45)}
-.rc small{font-size:12px;color:var(--sub)}
+.rc small{font-size:13px;color:var(--sub)}
 .rc.lock{opacity:.5}
 .rc.boss{background:linear-gradient(180deg,var(--card),var(--card2));border-color:var(--line)}
 .rc.boss b{color:var(--acc)}
@@ -93,7 +93,7 @@ body.port .rname,body.port .lvl{display:none}
 body.port .score b{font-size:18px}
 body.port .goal{flex:1;justify-content:center}
 body.port #pl{flex:1}
-body.port .combo{font-size:16px}
+body.port .combo{position:absolute;left:0;top:64px;font-size:16px;white-space:nowrap}
 body.port .nextBox{flex-direction:row}
 body.port #nx{min-height:34px;font-size:14px;min-width:84px;max-width:120px}
 body.port .ib{width:40px;height:40px}
@@ -123,12 +123,13 @@ body.port .nosnd{position:absolute;top:52px;right:0;font-size:12px}
 @media (max-height:780px) and (min-width:821px){.uc{min-height:56px;padding-top:6px;padding-bottom:6px}#unitGrid{gap:8px}.logo{height:58px}.logo .lb{width:50px;height:50px;font-size:30px}}
 body.port .score small,body.port .nextBox small{display:none}
 body.port .score{min-width:58px;justify-content:center}
-body.port .goal b{font-size:13px}
+body.port .goal b{font-size:13px;white-space:nowrap}
 /* 두 칸 블록 조작 */
 #ctl{position:absolute;display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:3}
 #ctl button{border-radius:16px;background:var(--card);border:3px solid var(--line);box-shadow:0 4px 0 var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;touch-action:none}
 #ctl button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 #ctl button[data-k=drop]{background:var(--acc);color:#fff}
+body:not(.port) #ctl [data-k=rot],body:not(.port) #ctl [data-k=drop]{order:2}
 body.port #ctl{grid-template-columns:1fr 1fr 1fr 1fr}
 #nx{display:flex;gap:4px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:44px}
 #nx .mb{flex:1;min-width:0;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:15px;line-height:1.12;padding:4px 5px;border:2px solid var(--line);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);text-shadow:0 1px 0 rgba(0,0,0,.35);overflow:hidden;word-break:keep-all;min-height:52px;max-height:76px}

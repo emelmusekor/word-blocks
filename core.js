@@ -14,7 +14,7 @@ function newState(o) {
   var help = Math.min(2, o.help || 0), units = o.units || [o.u];
   var S = {
     g: o.g, u: o.u, ri: o.ri, def: def, units: units, seed: seed, R: QG.rng(seed + 7), cols: def.cols,
-    grid: [], cur: null, next: null, open: {}, recent: [], pools: {}, nid: 1,
+    grid: [], cur: null, next: null, open: {}, stuck: {}, recent: [], pools: {}, nid: 1,
     v: def.v * (1 - 0.12 * help), P: def.P + help * 2, gt: 0, fallT: 0, lockT: 0,
     prog: 0, goal: def.goal, pops: 0, chances: 0, miss: 0, missed: {}, combo: 0, maxCombo: 0, score: 0, t: 0, level: 1,
     over: false, win: false, wait: 0.9, ev: [], learned: {}, redo: 0, spawnN: 0, help: help, soft: false,
@@ -44,11 +44,11 @@ function poolOf(S, kind) {
   return S.pools[kind];
 }
 function clashOpen(S, it) {
-  for (var k in S.open) { var o = S.open[k]; if (k === it.key || QG.clash(S.g, it, o.it)) return true; }
+  for (var k in S.open) { var o = S.open[k]; if (k === it.key || (it.grp && it.grp === o.it.grp) || QG.clash(S.g, it, o.it)) return true; } // 같은 묶음은 한 번에 하나: 아무 데나 놓아도 터지지 않게
   return false;
 }
 function newItem(S) {
-  var kinds = S.kindsNow, fallback = ['smean', 'mean', 'pic'];
+  var kinds = S.kindsNow, fallback = kinds.indexOf('qa') >= 0 ? ['mean', 'smean', 'pic'] : ['smean', 'mean', 'pic']; // 문장 블록이 물음 블록의 자리를 막지 않게
   var order = QG.shuffle(kinds.slice(), S.R).concat(fallback);
   for (var t = 0; t < order.length; t++) {
     var P = poolOf(S, order[t]), n = P.list.length;
@@ -63,17 +63,26 @@ function newItem(S) {
 }
 function cellOf(S, it, side) { return { k: side, it: it, key: it.key, id: S.nid++ }; }
 function addOpen(S, it, side) { var o = S.open[it.key] || (S.open[it.key] = { it: it, a: 0, b: 0, born: S.spawnN }); o[side]++; }
+/* 판과 내려오는 블록에 실제로 있는 칸만 다시 세요. 연쇄로 같이 터진 뒤 짝이 안 오는 블록이 생기지 않게 */
+function recount(S, extra) {
+  var old = S.open; S.open = {};
+  var add = function (x) { if (!x || !x.it) return; var o = S.open[x.key] || (S.open[x.key] = { it: x.it, a: 0, b: 0, born: old[x.key] ? old[x.key].born : S.spawnN }); o[x.k]++; };
+  S.grid.forEach(function (row) { row.forEach(add); }); (extra || []).forEach(add);
+}
 function missingSide(o) { return o.a > 0 && o.b === 0 ? 'b' : o.b > 0 && o.a === 0 ? 'a' : null; }
 function makePiece(S) {
   var needs = [];
-  for (var k in S.open) { var o = S.open[k], m = missingSide(o); if (!m && S.missed[k] && o.a + o.b < 4) m = o.a <= o.b ? 'a' : 'b'; if (m) needs.push({ o: o, m: m }); }
+  for (var k in S.open) { var o = S.open[k], m = missingSide(o); if (!m && (S.missed[k] || S.stuck[k]) && o.a + o.b < 4) m = o.a <= o.b ? 'a' : 'b'; if (m) needs.push({ o: o, m: m }); }
   needs.sort(function (x, y) { return x.o.born - y.o.born; });
   var parts = [];
+  var snd = function (it, side) { return side === 'a' && !!it.block.listen; };
+  var full = function () { return parts.some(function (x) { return x.it && snd(x.it, x.k); }); }; // 소리 블록은 한 번에 하나만: 둘이면 앞 소리가 끊겨요
   var take = function (n) { parts.push(cellOf(S, n.o.it, n.m)); addOpen(S, n.o.it, n.m); };
-  var fresh = function () { var it = newItem(S); if (!it) return false; var side = S.R() < 0.5 ? 'a' : 'b'; parts.push(cellOf(S, it, side)); addOpen(S, it, side); return true; };
-  if (needs.length >= 4) { take(needs[0]); take(needs[1]); }
+  var second = function () { for (var i = 1; i < needs.length; i++) if (!(snd(needs[i].o.it, needs[i].m) && full())) return needs[i]; return null; };
+  var fresh = function () { var it = newItem(S); if (!it) return false; var side = S.R() < 0.5 ? 'a' : 'b'; if (snd(it, side) && full()) side = 'b'; parts.push(cellOf(S, it, side)); addOpen(S, it, side); return true; };
+  if (needs.length >= 4) { take(needs[0]); var n2 = second(); if (n2) take(n2); else if (!fresh()) parts.push({ k: 'g', id: S.nid++ }); }
   else if (needs.length === 0) { if (!fresh()) return null; if (!fresh()) parts.push({ k: 'g', id: S.nid++ }); }
-  else { take(needs[0]); if (!fresh()) { if (needs[1]) take(needs[1]); else parts.push({ k: 'g', id: S.nid++ }); } }
+  else { take(needs[0]); if (!fresh()) { var n3 = second(); if (n3) take(n3); else parts.push({ k: 'g', id: S.nid++ }); } }
   if (S.R() < 0.5) parts.reverse();
   return { cells: parts };
 }
@@ -86,6 +95,7 @@ function fits(S, P) { var p = pos(P); return free(S, p[0][0], p[0][1]) && free(S
 
 function spawn(S) {
   var pc = S.next || makePiece(S);
+  recount(S, pc && pc.cells);
   S.next = makePiece(S);
   if (!pc) { S.over = true; S.win = false; ev(S, { t: 'lose' }); return; }
   var P = { cells: pc.cells, r: 0, c: Math.floor((S.cols - 1) / 2), rot: 0, born: S.t };
@@ -131,18 +141,38 @@ function settle(S) {
   }
   return moved;
 }
+/* 이 블록을 어디엔가 놓으면 바로 짝에 닿을 수 있었던 칸 {칸 번호: 1} */
+function reach(S, P) {
+  var out = {};
+  for (var rot = 0; rot < 4; rot++) for (var c = 0; c < S.cols; c++) {
+    var Q = { cells: P.cells, r: 1, c: c, rot: rot };
+    if (!fits(S, Q)) { Q.r = 0; if (!fits(S, Q)) continue; }
+    while (fits(S, { r: Q.r + 1, c: c, rot: rot })) Q.r++;
+    var q = pos(Q); if (q[0][0] < 0 || q[1][0] < 0) continue;
+    var T = { grid: S.grid.map(function (row) { return row.slice(); }), cols: S.cols };
+    T.grid[q[0][0]][q[0][1]] = P.cells[0]; T.grid[q[1][0]][q[1][1]] = P.cells[1]; settle(T);
+    for (var r = 0; r < ROWS; r++) for (var k = 0; k < S.cols; k++) {
+      var x = T.grid[r][k]; if (!x || !x.it || (x !== P.cells[0] && x !== P.cells[1])) continue;
+      if (OFF.some(function (d) { var y = at(T, r + d[0], k + d[1]); return QG.mate(x, y); })) out[x.id] = 1;
+    }
+  }
+  return out;
+}
 function lock(S) {
   var P = S.cur; if (!P) return;
-  var p = pos(P), placed = [];
+  var can = reach(S, P), p = pos(P), placed = [];
   for (var i = 0; i < 2; i++) { var r = p[i][0], c = p[i][1]; if (r < 0) { S.over = true; S.win = false; S.cur = null; ev(S, { t: 'lose' }); return; } S.grid[r][c] = P.cells[i]; placed.push(P.cells[i]); }
   S.cur = null; ev(S, { t: 'lock' });
   settle(S);
   var popped = resolve(S);
-  // 짝이 판 위에 있는데 붙이지 못한 블록: 짝을 보여 줘요
+  // 붙일 수 있었는데 하나도 못 붙인 블록: 짝을 보여 줘요(짝이 묻혀 닿을 길이 없었으면 놓친 것으로 치지 않아요)
+  var done = placed.some(function (cl) { return popped[cl.id]; });
   placed.forEach(function (cl) {
     if (!cl.it || popped[cl.id]) return;
-    var mate = findMate(S, cl);
-    if (mate) { S.chances++; S.miss++; S.missed[cl.key] = 1; S.combo = 0; ev(S, { t: 'miss', cell: cl, mate: mate }); }
+    var mate = findMate(S, cl); if (!mate) return;
+    S.stuck[cl.key] = 1;
+    if (done || !can[cl.id]) return;
+    done = true; S.chances++; S.miss++; S.missed[cl.key] = 1; S.combo = 0; ev(S, { t: 'miss', cell: cl, mate: mate });
   });
   var lv = 1 + Math.floor(S.prog / 6);
   if (lv > S.level) { S.level = lv; S.v *= 1.1; S.P = Math.max(5, S.P - 0.6); ev(S, { t: 'level', n: lv }); }
@@ -150,7 +180,7 @@ function lock(S) {
   if (topOut(S)) { S.over = true; S.win = false; ev(S, { t: 'lose' }); return; }
   S.wait = 0.22;
 }
-function findMate(S, cl) { for (var r = 0; r < ROWS; r++) for (var c = 0; c < S.cols; c++) { var x = S.grid[r][c]; if (x && x !== cl && x.key === cl.key && x.k !== cl.k) return { r: r, c: c, cell: x }; } return null; }
+function findMate(S, cl) { for (var r = 0; r < ROWS; r++) for (var c = 0; c < S.cols; c++) { var x = S.grid[r][c]; if (x && x !== cl && QG.mate(x, cl)) return { r: r, c: c, cell: x }; } return null; }
 function topOut(S) { for (var c = 0; c < S.cols; c++) if (S.grid[0][c]) return true; return false; }
 function resolve(S) {
   var chain = 0, poppedIds = {};
@@ -160,7 +190,7 @@ function resolve(S) {
       var x = S.grid[r][c]; if (!x || !x.it) continue;
       [[0, 1], [1, 0]].forEach(function (d) {
         var y = at(S, r + d[0], c + d[1]);
-        if (y && y.it && y.key === x.key && y.k !== x.k && !seen[x.id] && !seen[y.id]) { seen[x.id] = seen[y.id] = 1; kill.push({ a: [r, c, x], b: [r + d[0], c + d[1], y] }); }
+        if (QG.mate(x, y) && !seen[x.id] && !seen[y.id]) { seen[x.id] = seen[y.id] = 1; kill.push({ a: [r, c, x], b: [r + d[0], c + d[1], y] }); }
       });
     }
     if (!kill.length) break;
@@ -171,11 +201,12 @@ function resolve(S) {
         S.grid[q[0]][q[1]] = null; poppedIds[q[2].id] = 1;
         [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(function (d) { var g = at(S, q[0] + d[0], q[1] + d[1]); if (g && g.k === 'g') { S.grid[q[0] + d[0]][q[1] + d[1]] = null; stones.push([q[0] + d[0], q[1] + d[1]]); } });
       });
-      for (var rr2 = 0; rr2 < ROWS; rr2++) for (var cc2 = 0; cc2 < S.cols; cc2++) { var z = S.grid[rr2][cc2]; if (z && z.key === k.a[2].key) { S.grid[rr2][cc2] = null; poppedIds[z.id] = 1; ev(S, { t: 'extra', r: rr2, c: cc2, cell: z }); } }
-      var it = k.a[2].it, redo = !!S.missed[it.key];
-      if (redo) { delete S.missed[it.key]; S.redo++; }
-      delete S.open[it.key];
-      S.learned[it.key] = 1; S.pops++; S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      var kx = k.a[2], ky = k.b[2], ka = kx.k === 'a' ? kx : ky, kb = kx.k === 'a' ? ky : kx;
+      if (kx.key === ky.key) for (var rr2 = 0; rr2 < ROWS; rr2++) for (var cc2 = 0; cc2 < S.cols; cc2++) { var z = S.grid[rr2][cc2]; if (z && z.key === k.a[2].key) { S.grid[rr2][cc2] = null; poppedIds[z.id] = 1; ev(S, { t: 'extra', r: rr2, c: cc2, cell: z }); } }
+      var it = ka.it, redo = !!(S.missed[ka.key] || S.missed[kb.key]);
+      if (redo) S.redo++;
+      [ka.key, kb.key].forEach(function (q) { delete S.missed[q]; delete S.open[q]; delete S.stuck[q]; });
+      S.learned[kb.key] = 1; S.pops++; S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       S.prog = Math.min(S.goal, S.prog + 1);
       var pts = 50 * chain + 10 * Math.min(S.combo, 10); S.score += pts;
       ev(S, { t: 'pop', a: k.a, b: k.b, it: it, chain: chain, pts: pts, redo: redo, combo: S.combo });
@@ -224,7 +255,7 @@ function step(S, dt) {
   else S.lockT = 0;
 }
 
-function stars(S) { if (!S.win) return 0; var r = S.miss / Math.max(1, S.chances); return r <= 0.15 ? 3 : r <= 0.35 ? 2 : 1; }
+function stars(S) { if (!S.win) return 0; var r = S.miss / Math.max(1, S.chances); return r <= 0.12 ? 3 : r <= 0.25 ? 2 : 1; }
 
 /* ---------- 자동 플레이(시험용 봇): 놓을 곳을 모두 따져 짝이 닿는 자리를 고름 ---------- */
 var BOT = { good: { acc: 0.97, t0: 0.8, t1: 1.5 }, mid: { acc: 0.75, t0: 1.8, t1: 3.4 }, bad: { acc: 0, t0: 0.6, t1: 1.2 }, idle: null };
@@ -239,8 +270,8 @@ function evalPlace(S, Q) {
   for (var r = 0; r < ROWS; r++) for (var c = 0; c < S.cols; c++) {
     var x = g[r][c]; if (!x || !x.it) continue;
     var rt = c + 1 < S.cols ? g[r][c + 1] : null, dn = r + 1 < ROWS ? g[r + 1][c] : null;
-    if (rt && rt.it && rt.key === x.key && rt.k !== x.k) score += 100;
-    if (dn && dn.it && dn.key === x.key && dn.k !== x.k) score += 100;
+    if (QG.mate(x, rt)) score += 100;
+    if (QG.mate(x, dn)) score += 100;
   }
   var h = 0; for (c = 0; c < S.cols; c++) for (r = 0; r < ROWS; r++) if (g[r][c]) { h = Math.max(h, ROWS - r); break; }
   return { m: score / 100, sc: score - h * 3 };

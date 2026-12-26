@@ -101,9 +101,13 @@ function blankItems(g, u) {
 }
 function qaItems(g, u) {
   var U = unitOf(g, u), out = [], seen = {};
+  // 묶음(grp): 같은 물음에 다 맞는 대답들, 같은 대답이 다 맞는 물음들. 묶음 안에서는 어느 것끼리 붙어도 짝이에요
+  var gq = function (q) { var m = /^(What can we do|How can I get to)\b/i.exec(q); return (m ? m[1] : q).toLowerCase(); };
+  var nq = {}, na = {}, once = {};
+  U.qa.forEach(function (x) { var k = x.q + '|' + x.a; if (once[k]) return; once[k] = 1; nq[gq(x.q)] = (nq[gq(x.q)] || 0) + 1; na[x.a] = (na[x.a] || 0) + 1; });
   U.qa.forEach(function (x) {
     var k = x.q + '|' + x.a; if (seen[k]) return; seen[k] = 1;
-    out.push({ key: 'q:' + k, kind: 'qa', unit: u, q: x.q, a: x.a, ko: x.ko.map(koFix), block: { text: x.q, say: x.q, long: 1 }, label: { t: 'en', text: x.a } });
+    out.push({ key: 'q:' + k, grp: nq[gq(x.q)] > 1 ? 'q' + u + ':' + gq(x.q) : na[x.a] > 1 ? 'a' + u + ':' + x.a : '', kind: 'qa', unit: u, q: x.q, a: x.a, ko: x.ko.map(koFix), block: { text: x.q, say: x.q, long: 1 }, label: { t: 'en', text: x.a } });
   });
   return out;
 }
@@ -122,6 +126,25 @@ function sentSet(g) {
   var s = {}; C['g' + g].forEach(function (U) { U.sentences.forEach(function (x) { s[stripEnd(x.en).toLowerCase()] = 1; }); U.qa.forEach(function (x) { s[stripEnd(x.q).toLowerCase()] = 1; s[stripEnd(x.a).toLowerCase()] = 1; }); });
   return (allSent[g] = s);
 }
+/* 물음 꼴이 달라도 그 대답이 맞을 수 있는 묶음(물음, 그 물음에도 맞는 대답) */
+var QA_CLASH = [
+  [/^How (are|about) you\b/i, /^(I'm (great|fine|good|okay|sad|happy|angry)\b|Not |No, I'm not|Yes, I am)/i],
+  [/^How('s| is) your\b/i, /^It's (sweet|salty|sour|spicy|delicious|good|great)\b/i],
+  [/^(Are|Is|Can|Do|Does|Would|Will|May|Let's)\b/i, /^(Yes|No|Sure|Sorry|Sounds|Okay|Not |I'm (great|fine|good|okay|sad|happy|angry)\b)/i],
+  [/^Do you know anything about\b/i, /^It's (sweet|salty|delicious)\b/i],
+  [/\bWhere is\b|^Where's\b/i, /^It's (on|in|under|behind|next to|near|by) (the|front)\b/i],
+  [/^How can I get\b/i, /^(Take |It's in front)/i],
+  [/^(What can we do|How about)\b/i, /^(How about|We should)\b/i],
+  [/^When is\b/i, /^It's on\b/i],
+  [/^How often\b/i, /^((One|Two|Three|Four|Five|Six) times|Once|Twice|Every)\b/i],
+  [/^Why are you (?!happy)/i, /^(Because (?!I won)|I have a )/i],
+  [/^(What|Where) are you going\b/i, /^I'm going to\b/i],
+  [/^Can you help me\b/i, /^Drink this\b/i]
+];
+function qaClash(q, a) {
+  if (/What do you think\?$/i.test(q) && /^I (don't )?think\b/i.test(a)) return !(/\bshe's\b/i.test(a) !== /\bshe's\b/i.test(q) && !/^I think so/i.test(a));
+  return QA_CLASH.some(function (r) { return r[0].test(q) && r[1].test(a); });
+}
 function qaPlaus(A, B) { // B 의 대답이 A 의 질문에도 말이 되나
   if (A.q.toLowerCase() === B.q.toLowerCase()) return true;
   if (first2(A.q) !== first2(B.q)) return false;
@@ -129,12 +152,20 @@ function qaPlaus(A, B) { // B 의 대답이 A 의 질문에도 말이 되나
   var ans = content(B.a);
   return !own.some(function (w) { return ans.indexOf(w) >= 0; });
 }
+/* 문장 블록(뜻 짝·빈칸)의 영어가 묻고 답하기 블록의 대답이나 물음으로도 말이 되나 */
+function qaSent(g, Q, s) {
+  if (qaClash(Q.q, s) || qaClash(s, Q.a)) return true;
+  return C['g' + g].some(function (U) { return U.qa.some(function (x) { return (x.a === s && first2(x.q) === first2(Q.q)) || (x.q === s && x.a === Q.a); }); });
+}
 function faces(it) {
   var b = it.block, out = [it.label.text, b.text, b.alt, b.ko, b.say, it.en, it.q, it.a, it.ko && typeof it.ko === 'string' ? it.ko : ''];
   return out.filter(Boolean).map(function (x) { return stripEnd(String(x)).toLowerCase().replace(/\s+/g, ' '); });
 }
+/* 두 칸(x, y)이 짝인가 */
+function mate(x, y) { return !!(x && y && x.it && y.it && x.k !== y.k && (x.key === y.key || (x.it.grp && x.it.grp === y.it.grp))); }
 function clash(g, A, B) {
   if (A.key === B.key) return true;
+  if (A.grp && A.grp === B.grp) return false;
   var fa = faces(A), fb = faces(B); // 보이는 글자가 같은 블록이 다른 짝으로 같이 있으면 헷갈려요
   for (var i = 0; i < fa.length; i++) if (fb.indexOf(fa[i]) >= 0) return true;
   if (A.label.text.toLowerCase() === B.label.text.toLowerCase()) return true;
@@ -151,9 +182,11 @@ function clash(g, A, B) {
     if (A.adj && B.adj) return true;                          // 꾸미는 말(뜻이 ~ㄴ 으로 끝남)끼리는 같이 놓지 않아요
     if (/er$/i.test(A.word) && /er$/i.test(B.word)) return true;
   }
+  if (A.kind === 'qa' && B.en && /^s:/.test(B.key) && qaSent(g, A, B.en)) return true;
+  if (B.kind === 'qa' && A.en && /^s:/.test(A.key) && qaSent(g, B, A.en)) return true;
   if (A.kind === 'qa' && B.kind === 'qa') {
     if (A.a.toLowerCase() === B.a.toLowerCase()) return true;
-    if (qaPlaus(A, B) || qaPlaus(B, A)) return true;
+    if (qaPlaus(A, B) || qaPlaus(B, A) || qaClash(A.q, B.a) || qaClash(B.q, A.a)) return true;
   }
   return false;
 }
@@ -167,5 +200,5 @@ function keysOf(g, u) {
   return ks;
 }
 
-root.QG = { lookalike: lookalike, ROUNDS: ROUNDS, MIX: MIX, itemsOf: itemsOf, clash: clash, total: total, keysOf: keysOf, rng: rng, shuffle: shuffle, units: function (g) { return C['g' + g]; } };
+root.QG = { lookalike: lookalike, ROUNDS: ROUNDS, MIX: MIX, itemsOf: itemsOf, clash: clash, mate: mate, total: total, keysOf: keysOf, rng: rng, shuffle: shuffle, units: function (g) { return C['g' + g]; } };
 })(typeof window !== 'undefined' ? window : global);

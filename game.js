@@ -44,13 +44,20 @@ var SFX = {
 WB.sfx = SFX;
 
 /* ---------------- 영어 읽어 주기 ---------------- */
-var voice = null, voiceOK = !!window.speechSynthesis;
-function pickVoice() { try { var vs = speechSynthesis.getVoices(); voice = vs.filter(function (v) { return /^en(-|_)US/i.test(v.lang); })[0] || vs.filter(function (v) { return /^en/i.test(v.lang); })[0] || null; } catch (e) {} }
-if (voiceOK) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} setTimeout(function () { pickVoice(); if (!voice && !WB.auto) WB.setNoSnd(true, true); }, 2500); }
-WB.say = function (t) {
-  if (!t || !voiceOK || WB.auto) return;
-  try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = WB.grade === 4 ? 0.8 : 0.9; if (voice) u.voice = voice; speechSynthesis.speak(u); } catch (e) {}
+var voice = null, voiceOK = !!window.speechSynthesis, noVoice = false, sayN = 0, heardN = 0;
+WB.mute = function () { return WB.nosnd || !WB.snd; }; // 소리를 못 듣는 때: 듣기 블록을 글자로
+function pickVoice() { try { var vs = speechSynthesis.getVoices(); voice = vs.filter(function (v) { return /^en(-|_)US/i.test(v.lang); })[0] || vs.filter(function (v) { return /^en/i.test(v.lang); })[0] || null; } catch (e) {} if (voice && noVoice) { noVoice = false; WB.setNoSnd(false, true); } }
+if (voiceOK) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
+setTimeout(function () { pickVoice(); if (!voice && !WB.auto && !WB.nosnd) { WB.setNoSnd(true, true); noVoice = true; } }, 2500);
+/* ask: 학생이 '다시 듣기'를 누른 때. 소리를 껐으면 저절로 읽지 않아요 */
+WB.say = function (t, ask) {
+  if (!t || !voiceOK || WB.auto || (!WB.snd && !ask)) return;
+  var my = ++sayN;
+  try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.onstart = function () { heardN = my; }; u.lang = 'en-US'; u.rate = WB.grade === 4 ? 0.8 : 0.9; if (voice) u.voice = voice; speechSynthesis.speak(u); } catch (e) {}
+  return my;
 };
+/* 듣기 블록: 3초가 지나도 소리가 시작되지 않는 기기면 글자로 바꿔요 */
+function sayListen(t) { var my = WB.say(t); if (my) setTimeout(function () { if (my === sayN && heardN !== my && !document.hidden && !WB.mute()) WB.setNoSnd(true, true); }, 3000); }
 WB.voiceOK = function () { return voiceOK && !!voice; };
 
 /* ---------------- 배치 ---------------- */
@@ -186,7 +193,7 @@ function cellFace(c, cl, x, y, w, h, falling) {
   if (cl.k === 'g') return;
   var it = cl.it, b = cl.k === 'a' ? it.block : null, lab = cl.k === 'b' ? it.label : null;
   if (b) {
-    if (b.listen) { if (falling && !WB.nosnd) speaker(c, x + w / 2 - h * 0.3, y + h * 0.2, h * 0.6, white); else textIn(c, b.alt, x, y, w, h, Math.round(h * 0.4), white, st, 10); }
+    if (b.listen) { if (falling && !WB.mute()) speaker(c, x + w / 2 - h * 0.3, y + h * 0.2, h * 0.6, white); else textIn(c, b.alt, x, y, w, h, Math.round(h * 0.4), white, st, 10); }
     else if (b.emoji) emojiIn(c, b.emoji, x, y, w, h, 0.66);
     else textIn(c, b.ko || b.text, x, y, w, h, Math.round(h * 0.42), white, st, 10);
   } else if (lab.t === 'emoji') emojiIn(c, lab.text, x, y, w, h, 0.7);
@@ -196,7 +203,7 @@ function miniHTML(cl) {
   if (!cl) return '';
   var t;
   if (cl.k === 'g') t = '';
-  else if (cl.k === 'a') { var b = cl.it.block; t = b.listen ? (WB.nosnd ? esc(b.alt) : '🔊') : b.emoji ? '<span style="font-size:24px">' + b.emoji + '</span>' : esc(b.ko || b.text); }
+  else if (cl.k === 'a') { var b = cl.it.block; t = b.listen ? (WB.mute() ? esc(b.alt) : '🔊') : b.emoji ? '<span style="font-size:24px">' + b.emoji + '</span>' : esc(b.ko || b.text); }
   else { var l = cl.it.label; t = l.t === 'emoji' ? '<span style="font-size:24px">' + l.text + '</span>' : esc(l.text); }
   var plain = String(t).replace(/<[^>]+>/g, ''), fs = plain.length > 30 ? 12 : plain.length > 16 ? 14 : 17;
   return '<span class="mb" style="background:' + cellColor(cl) + ';font-size:' + fs + 'px">' + t + '</span>';
@@ -216,7 +223,7 @@ WB.handleEvents = function (S) {
   E.forEach(function (e) {
     var x, y;
     if (e.t === 'spawn') {
-      e.p.cells.forEach(function (cl) { if (cl.it && cl.k === 'a' && cl.it.block.listen && !WB.nosnd) setTimeout(function () { if (S.cur === e.p) WB.say(cl.it.block.say); }, 200); });
+      e.p.cells.forEach(function (cl) { if (cl.it && cl.k === 'a' && cl.it.block.listen && !WB.mute()) setTimeout(function () { if (S.cur === e.p) sayListen(cl.it.block.say); }, 200); });
       if (WB.onSpawn) WB.onSpawn(S);
     } else if (e.t === 'move') SFX.move();
     else if (e.t === 'rot') SFX.rot();
@@ -237,7 +244,7 @@ WB.handleEvents = function (S) {
     else if (e.t === 'chain') { shake = 6; floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.35, e.n + '연쇄!', '#ffd84a', 40); }
     else if (e.t === 'miss') { misses.push({ id1: e.cell.id, id2: e.mate.cell.id, t: 0 }); SFX.bad(); mood = { t: 1.3, k: 'sad' }; shake = 5; }
     else if (e.t === 'garbage') { shake = 9; SFX.garbage(); if (e.why === 'boss') bolt = 1; for (var c = 0; c < S.cols; c++) burst(colX(c) + L.cw / 2, L.by + L.wh, '#9aa', 3, 140); }
-    else if (e.t === 'level') { SFX.level(); floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.25, '빨라져요!', '#fff', 34); }
+    else if (e.t === 'level') { SFX.level(); floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.13, '빨라져요!', '#fff', 34); }
     else if (e.t === 'warn') SFX.warn();
     else if (e.t === 'sleepy') floatText(L.bx + L.cw * S.cols / 2, L.by + L.wh * 0.2, '블록이 밀려 와요!', '#ff8a7a', 28);
     else if (e.t === 'phase') WB.banner(S.def.name, '짝 종류가 바뀌었어요!', 1300);
@@ -377,20 +384,22 @@ cv.addEventListener('pointerdown', function (e) {
   if (!playing()) return; ac();
   if (e.clientX < L.bx - 30 || e.clientX > L.bx + L.cw * WB.S.cols + 30) return;
   CORE.poke(WB.S);
-  drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), c0: WB.S.cur.c, moved: false, dropped: false, id: e.pointerId };
+  drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), c0: WB.S.cur.c, p: WB.S.cur, moved: false, dropped: false, id: e.pointerId };
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
 });
 cv.addEventListener('pointermove', function (e) {
-  if (!drag || !playing()) return;
-  var S = WB.S, dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag || drag.dropped || !playing() || e.pointerId !== drag.id) return;
+  var S = WB.S;
+  if (S.cur !== drag.p) { drag.p = S.cur; drag.c0 = S.cur.c; drag.x0 = e.clientX; drag.y0 = e.clientY; drag.moved = true; } // 다음 블록은 지금 손가락 자리부터
+  var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (Math.abs(dx) > 12) drag.moved = true;
   var tc = Math.max(0, Math.min(S.cols - 1, drag.c0 + Math.round(dx / L.cw)));
   if (tc !== S.cur.c) { CORE.poke(S); CORE.moveTo(S, tc); }
   if (!drag.dropped && dy > L.ch * 1.3 && dy > Math.abs(dx) * 1.2) { drag.dropped = true; drag.moved = true; CORE.drop(S); }
 });
 function endDrag(e) {
-  if (!drag) return; var d = drag; drag = null;
-  if (!playing()) return;
+  if (!drag || e.pointerId !== drag.id) return; var d = drag; drag = null;
+  if (!playing() || d.p !== WB.S.cur) return;
   if (!d.moved && performance.now() - d.t0 < 350 && Math.abs(e.clientY - d.y0) < 14) { CORE.poke(WB.S); if (!CORE.rotate(WB.S, 1)) shake = 3; }
 }
 cv.addEventListener('pointerup', endDrag);
@@ -410,7 +419,7 @@ addEventListener('keydown', function (e) {
   else if (k === 'z' || k === 'Z') { CORE.poke(S); if (!CORE.rotate(S, -1)) shake = 3; }
   else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); CORE.poke(S); S.soft = true; }
   else if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!e.repeat) { CORE.poke(S); CORE.drop(S); } }
-  else if (k === 'r' || k === 'R') { var cl = S.cur.cells.filter(function (x) { return x.it && x.k === 'a'; })[0]; if (cl) WB.say(cl.it.block.say || cl.it.en); }
+  else if (k === 'r' || k === 'R') { var cl = S.cur.cells.filter(function (x) { return x.it && x.k === 'a'; })[0]; if (cl) WB.say(cl.it.block.say || cl.it.en, true); }
 });
 addEventListener('keyup', function (e) { if (WB.S && (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S')) WB.S.soft = false; });
 
@@ -440,7 +449,7 @@ WB.banner = function (a, b, ms) {
   var el = document.getElementById('banner'); el.innerHTML = '<b>' + esc(a) + '</b>' + (b ? '<small>' + esc(b) + '</small>' : '');
   el.classList.add('on'); clearTimeout(WB._bt); WB._bt = setTimeout(function () { el.classList.remove('on'); }, ms || 1800);
 };
-WB.setNoSnd = function (v, auto) { WB.nosnd = v; if (WB.onNoSnd) WB.onNoSnd(v, auto); };
+WB.setNoSnd = function (v, auto) { WB.nosnd = v; if (!auto) noVoice = false; if (WB.onNoSnd) WB.onNoSnd(v, auto); };
 WB.reset = function () { fx = []; texts = []; links = []; misses = []; drag = null; shake = 0; streak = null; clearBand = 0; bossHit = 0; bolt = 0; mood = { t: 0, k: 'idle' }; };
 WB.brick = brick; WB.PAL = PAL; WB.L = L;
 })();

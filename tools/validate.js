@@ -19,7 +19,7 @@ for (var i = 0; i < qa.length; i++) for (var j = 0; j < qa.length; j++) {
   if (i === j) continue; var A = qa[i], B = qa[j];
   if (f2(A.q) !== f2(B.q) && A.a.toLowerCase() !== B.a.toLowerCase()) continue;
   pairsChecked++;
-  if (QG.clash(6, A, B)) continue;
+  if (QG.clash(6, A, B) || (A.grp && A.grp === B.grp)) continue; // 묶음은 어느 것끼리 붙어도 짝
   // 같이 놓일 수 있다면, B 의 대답은 A 의 질문에 없는 B 질문의 낱말을 담아야 해요
   var own = words(B.q).filter(function (w) { return words(A.q).indexOf(w) < 0; });
   if (!own.some(function (w) { return words(B.a).indexOf(w) >= 0; })) bad('정답 둘: "' + A.q + '" 에 "' + B.a + '" 도 맞음 (u' + A.unit + '/u' + B.unit + ')');
